@@ -1,5 +1,4 @@
 // src/lib/db.js
-
 import { drizzle } from 'drizzle-orm/better-sqlite3';
 import Database from 'better-sqlite3';
 import path from 'path';
@@ -25,7 +24,7 @@ export function getDatabase() {
   
   db = drizzle(sqlite, { schema });
 
-  // Create tables if they don't exist
+  // Create tables with updated schema including product_url
   sqlite.exec(`
     CREATE TABLE IF NOT EXISTS products (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -65,12 +64,15 @@ export function getDatabase() {
       product_title TEXT NOT NULL,
       product_price TEXT NOT NULL,
       product_image TEXT NOT NULL,
+      product_url TEXT,
       quantity INTEGER NOT NULL,
       created_at TEXT,
       FOREIGN KEY (order_id) REFERENCES orders(id),
       FOREIGN KEY (product_id) REFERENCES products(id)
     );
   `);
+
+  console.log('✅ Database initialized with updated schema');
 
   return db;
 }

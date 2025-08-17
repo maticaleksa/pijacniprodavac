@@ -128,55 +128,71 @@ const CustomerStore = () => {
     setShowCheckout(true);
   };
 
-  const handleOrderSubmit = async (customerData) => {
-    setOrderLoading(true);
+//   const handleOrderSubmit = async (customerData) => {
+//     setOrderLoading(true);
     
-    try {
-      const orderData = {
-        customerName: customerData.name,
-        customerEmail: customerData.email,
-        customerPhone: customerData.phone,
-        customerAddress: customerData.address,
-        paymentMethod: customerData.paymentMethod,
-        totalAmount: getCartTotal(),
-        items: cart.map(item => ({
-          productId: item.id,
-          title: item.title,
-          price: item.price,
-          image: item.image,
-          quantity: item.quantity
-        }))
-      };
+//     try {
+//       const orderData = {
+//         customerName: customerData.name,
+//         customerEmail: customerData.email,
+//         customerPhone: customerData.phone,
+//         customerAddress: customerData.address,
+//         paymentMethod: customerData.paymentMethod,
+//         totalAmount: getCartTotal(),
+//         items: cart.map(item => ({
+//           productId: item.id,
+//           title: item.title,
+//           price: item.price,
+//           image: item.image,
+//           quantity: item.quantity
+//         }))
+//       };
 
-      const response = await fetch('/api/orders', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(orderData),
-      });
+//       const response = await fetch('/api/orders', {
+//         method: 'POST',
+//         headers: {
+//           'Content-Type': 'application/json',
+//         },
+//         body: JSON.stringify(orderData),
+//       });
 
-      const data = await response.json();
+//       const data = await response.json();
 
-      if (data.success) {
-        // Clear cart and show success
-        setCart([]);
-        setShowCheckout(false);
-        setOrderPlaced(true);
+//       if (data.success) {
+//         // Clear cart and show success
+//         setCart([]);
+//         setShowCheckout(false);
+//         setOrderPlaced(true);
         
-        // Auto-hide success message after 5 seconds
-        setTimeout(() => setOrderPlaced(false), 5000);
-      } else {
-        alert('Failed to place order: ' + data.error);
-      }
-    } catch (error) {
-      console.error('Checkout error:', error);
-      alert('Failed to place order. Please try again.');
-    } finally {
-      setOrderLoading(false);
-    }
-  };
+//         // Auto-hide success message after 5 seconds
+//         setTimeout(() => setOrderPlaced(false), 5000);
+//       } else {
+//         alert('Failed to place order: ' + data.error);
+//       }
+//     } catch (error) {
+//       console.error('Checkout error:', error);
+//       alert('Failed to place order. Please try again.');
+//     } finally {
+//       setOrderLoading(false);
+//     }
+//   };
 
+// when u need to immplement actual payment use method above
+const handleOrderSubmit = async (orderResult) => {
+  if (orderResult.success) {
+    // Clear cart and show success
+    setCart([]);
+    setShowCheckout(false);
+    setOrderPlaced(true);
+    
+    console.log('🎉 Order placed successfully:', orderResult);
+    
+    // Auto-hide success message after 5 seconds
+    setTimeout(() => setOrderPlaced(false), 5000);
+  } else {
+    alert('Failed to place order');
+  }
+};
   return (
     <div style={{ minHeight: '100vh', backgroundColor: '#f8fafc' }}>
       {/* Header */}

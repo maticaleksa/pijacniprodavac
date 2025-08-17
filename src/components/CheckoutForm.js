@@ -1,16 +1,18 @@
 "use client"
 
 import React, { useState } from 'react';
-import { ShoppingCart, X } from 'lucide-react';
+import { ShoppingCart, X, CheckCircle } from 'lucide-react';
 
 const CheckoutForm = ({ onSubmit, onClose, cartItems, total, isLoading }) => {
   const [formData, setFormData] = useState({
     name: '',
+    email: '',
     phone: '',
     address: ''
   });
+  const [orderLoading, setOrderLoading] = useState(false);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     
     // Basic validation
@@ -19,7 +21,61 @@ const CheckoutForm = ({ onSubmit, onClose, cartItems, total, isLoading }) => {
       return;
     }
 
-    onSubmit(formData);
+    setOrderLoading(true);
+
+    try {
+      console.log('🛒 Creating order directly (payment skipped for testing)...');
+      
+      // Create order directly - skip payment processing
+      const response = await fetch('/api/orders', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          customerName: formData.name,
+          customerEmail: formData.email,
+          customerPhone: formData.phone,
+          customerAddress: formData.address,
+          paymentMethod: 'direct_success', // Mark as direct success
+          totalAmount: total,
+          triggerWebhook: true, // Trigger automation immediately
+          paymentId: 'direct_' + Date.now(),
+          items: cartItems.map(item => ({
+            productId: item.id,
+            title: item.title,
+            price: item.price,
+            image: item.image,
+            quantity: item.quantity
+          }))
+        }),
+      });
+
+      const data = await response.json();
+
+      if (data.success) {
+        console.log('✅ Order created successfully:', data.order);
+        
+        // Call the parent's onSubmit to clear cart and show success
+        onSubmit({
+          success: true,
+          orderId: data.order.id,
+          message: 'Order placed successfully!'
+        });
+        
+        // Close the checkout form
+        onClose();
+        
+      } else {
+        console.error('❌ Order creation failed:', data.error);
+        alert('Failed to create order: ' + data.error);
+      }
+    } catch (error) {
+      console.error('❌ Checkout error:', error);
+      alert('Failed to process order. Please try again.');
+    } finally {
+      setOrderLoading(false);
+    }
   };
 
   return (
@@ -118,6 +174,27 @@ const CheckoutForm = ({ onSubmit, onClose, cartItems, total, isLoading }) => {
 
               <div>
                 <label style={{ display: 'block', fontSize: '14px', fontWeight: '600', color: '#374151', marginBottom: '6px' }}>
+                  Email Address *
+                </label>
+                <input
+                  type="email"
+                  value={formData.email}
+                  onChange={(e) => setFormData({...formData, email: e.target.value})}
+                  style={{
+                    width: '100%',
+                    padding: '10px 12px',
+                    border: '2px solid #d1d5db',
+                    borderRadius: '6px',
+                    fontSize: '14px',
+                    boxSizing: 'border-box'
+                  }}
+                  placeholder="john@example.com"
+                  required
+                />
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: '14px', fontWeight: '600', color: '#374151', marginBottom: '6px' }}>
                   Phone Number
                 </label>
                 <input
@@ -158,23 +235,25 @@ const CheckoutForm = ({ onSubmit, onClose, cartItems, total, isLoading }) => {
                 />
               </div>
 
-              <div style={{ backgroundColor: '#dbeafe', border: '1px solid #2563eb', borderRadius: '6px', padding: '12px', fontSize: '14px', color: '#1e40af' }}>
-                💳 <strong>Payment:</strong> Secure card payment on next page. We accept all major credit and debit cards.
+              {/* Testing Notice */}
+              <div style={{ backgroundColor: '#fef3c7', border: '1px solid #f59e0b', borderRadius: '6px', padding: '12px', fontSize: '14px', color: '#92400e' }}>
+                <CheckCircle style={{ height: '16px', width: '16px', display: 'inline', marginRight: '8px' }} />
+                <strong>Testing Mode:</strong> Payment is skipped for testing. Order will be created immediately.
               </div>
 
               <button
                 type="submit"
-                disabled={isLoading}
+                disabled={isLoading || orderLoading}
                 style={{
                   width: '100%',
-                  backgroundColor: isLoading ? '#9ca3af' : '#059669',
+                  backgroundColor: (isLoading || orderLoading) ? '#9ca3af' : '#059669',
                   color: 'white',
                   padding: '14px 24px',
                   borderRadius: '8px',
                   border: 'none',
                   fontSize: '16px',
                   fontWeight: '600',
-                  cursor: isLoading ? 'not-allowed' : 'pointer',
+                  cursor: (isLoading || orderLoading) ? 'not-allowed' : 'pointer',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -182,7 +261,7 @@ const CheckoutForm = ({ onSubmit, onClose, cartItems, total, isLoading }) => {
                   transition: 'all 0.2s ease'
                 }}
               >
-                {isLoading ? (
+                {(isLoading || orderLoading) ? (
                   <>
                     <div style={{ 
                       width: '16px', 
@@ -192,16 +271,20 @@ const CheckoutForm = ({ onSubmit, onClose, cartItems, total, isLoading }) => {
                       borderRadius: '50%', 
                       animation: 'spin 1s linear infinite' 
                     }}></div>
-                    <span>Processing...</span>
+                    <span>Creating Order...</span>
                   </>
                 ) : (
                   <>
-                    <ShoppingCart style={{ height: '16px', width: '16px' }} />
-                    <span>Continue to Payment - €{total.toFixed(2)}</span>
+                    <CheckCircle style={{ height: '16px', width: '16px' }} />
+                    <span>Complete Order - €{total.toFixed(2)}</span>
                   </>
                 )}
               </button>
             </form>
+
+            <div style={{ marginTop: '16px', textAlign: 'center', fontSize: '12px', color: '#6b7280' }}>
+              💡 Testing mode - real payment integration can be added later
+            </div>
           </div>
         </div>
       </div>

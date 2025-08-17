@@ -1,5 +1,4 @@
 // src/lib/schema.js
-
 import { sqliteTable, text, integer, real } from 'drizzle-orm/sqlite-core';
 
 export const products = sqliteTable('products', {
@@ -25,10 +24,10 @@ export const orders = sqliteTable('orders', {
   customerEmail: text('customer_email').notNull(),
   customerPhone: text('customer_phone'),
   customerAddress: text('customer_address').notNull(),
-  paymentMethod: text('payment_method'), // 'bank_transfer', 'paypal', 'crypto', etc.
+  paymentMethod: text('payment_method'),
   totalAmount: real('total_amount').notNull(),
-  status: text('status').default('payment_pending'), // 'payment_pending', 'paid', 'shipped', 'delivered', 'cancelled'
-  notes: text('notes'), // Admin notes
+  status: text('status').default('payment_pending'),
+  notes: text('notes'),
   createdAt: text('created_at'),
   updatedAt: text('updated_at')
 });
@@ -37,9 +36,10 @@ export const orderItems = sqliteTable('order_items', {
   id: integer('id').primaryKey({ autoIncrement: true }),
   orderId: integer('order_id').references(() => orders.id),
   productId: integer('product_id').references(() => products.id),
-  productTitle: text('product_title').notNull(), // Store title at time of order
-  productPrice: text('product_price').notNull(), // Store price at time of order
-  productImage: text('product_image').notNull(), // Store image at time of order
+  productTitle: text('product_title').notNull(),
+  productPrice: text('product_price').notNull(),
+  productImage: text('product_image').notNull(),
+  productUrl: text('product_url'), // ADD THIS - Store original AliExpress URL
   quantity: integer('quantity').notNull(),
   createdAt: text('created_at')
 });
