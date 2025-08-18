@@ -1,190 +1,78 @@
-"use client"
-
+// FloatingCart.js - Converted to Tailwind CSS
 import React from 'react';
 import { ShoppingCart } from 'lucide-react';
 
-const FloatingCart = ({ 
-  cart, 
-  getCartItemCount, 
-  getCartTotal, 
-  updateCartQuantity, 
-  onCheckout 
-}) => {
+const FloatingCart = ({ cart, onCheckout, updateCartQuantity }) => {
+  const getCartItemCount = () => {
+    return cart.reduce((total, item) => total + item.quantity, 0);
+  };
+
+  const getCartTotal = () => {
+    return cart.reduce((total, item) => {
+      const price = parseFloat(item.price?.replace(/[^\d.]/g, '') || '0');
+      return total + (price * item.quantity);
+    }, 0);
+  };
+
   if (cart.length === 0) return null;
 
   return (
-    <>
-      <style jsx>{`
-        .floating-cart {
-          position: fixed;
-          bottom: 20px;
-          right: 20px;
-          background: white;
-          border-radius: 12px;
-          box-shadow: 0 10px 25px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
-          border: 1px solid #e5e7eb;
-          padding: 16px;
-          z-index: 40;
-          width: 280px;
-          max-width: calc(100vw - 40px);
-        }
-        
-        .cart-header {
-          font-size: 16px;
-          font-weight: 600;
-          color: #111827;
-          margin-bottom: 12px;
-          margin: 0;
-        }
-        
-        .cart-items {
-          max-height: 120px;
-          overflow-y: auto;
-          margin-bottom: 12px;
-        }
-        
-        .cart-item {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          margin-bottom: 8px;
-          gap: 8px;
-        }
-        
-        .item-name {
-          flex: 1;
-          font-size: 13px;
-          color: #6b7280;
-          overflow: hidden;
-          text-overflow: ellipsis;
-          white-space: nowrap;
-          min-width: 0;
-          max-width: 140px;
-        }
-        
-        .quantity-controls {
-          display: flex;
-          align-items: center;
-          gap: 6px;
-          flex-shrink: 0;
-        }
-        
-        .qty-button {
-          width: 20px;
-          height: 20px;
-          border-radius: 50%;
-          background-color: #f3f4f6;
-          border: none;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          cursor: pointer;
-          font-size: 12px;
-          font-weight: bold;
-          color: #374151;
-          transition: background-color 0.2s ease;
-        }
-        
-        .qty-button:hover {
-          background-color: #e5e7eb;
-        }
-        
-        .quantity {
-          min-width: 16px;
-          text-align: center;
-          font-size: 12px;
-          font-weight: 600;
-          color: #111827;
-        }
-        
-        .cart-footer {
-          border-top: 1px solid #e5e7eb;
-          padding-top: 12px;
-        }
-        
-        .total-row {
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          margin-bottom: 12px;
-        }
-        
-        .total-label {
-          font-size: 16px;
-          font-weight: bold;
-          color: #111827;
-        }
-        
-        .total-amount {
-          font-size: 16px;
-          font-weight: bold;
-          color: #059669;
-        }
-        
-        .checkout-button {
-          width: 100%;
-          padding: 10px 16px;
-          background-color: #3b82f6;
-          color: white;
-          border: none;
-          border-radius: 6px;
-          font-size: 14px;
-          font-weight: 600;
-          cursor: pointer;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          gap: 6px;
-          transition: background-color 0.2s ease;
-        }
-        
-        .checkout-button:hover {
-          background-color: #2563eb;
-        }
-      `}</style>
-      
-      <div className="floating-cart">
-        <h3 className="cart-header">
+    <div className="fixed bottom-4 right-4 bg-white rounded-2xl shadow-2xl border border-gray-200 w-80 max-w-[90vw] z-50 max-h-[70vh] flex flex-col">
+      {/* Header */}
+      <div className="bg-blue-600 text-white p-4 rounded-t-2xl">
+        <h3 className="text-lg font-semibold m-0">
           Cart ({getCartItemCount()} items)
         </h3>
-        
-        <div className="cart-items">
-          {cart.map((item) => (
-            <div key={item.id} className="cart-item">
-              <span className="item-name" title={item.title}>
-                {item.title}
-              </span>
-              <div className="quantity-controls">
-                <button
-                  onClick={() => updateCartQuantity(item.id, item.quantity - 1)}
-                  className="qty-button"
-                >
-                  -
-                </button>
-                <span className="quantity">{item.quantity}</span>
-                <button
-                  onClick={() => updateCartQuantity(item.id, item.quantity + 1)}
-                  className="qty-button"
-                >
-                  +
-                </button>
-              </div>
-            </div>
-          ))}
-        </div>
-        
-        <div className="cart-footer">
-          <div className="total-row">
-            <span className="total-label">Total:</span>
-            <span className="total-amount">€{getCartTotal().toFixed(2)}</span>
-          </div>
-          <button onClick={onCheckout} className="checkout-button">
-            <ShoppingCart style={{ height: '14px', width: '14px' }} />
-            Checkout
-          </button>
-        </div>
       </div>
-    </>
+      
+      {/* Items List */}
+      <div className="flex-1 overflow-y-auto p-4 space-y-3 scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-gray-100">
+        {cart.map((item) => (
+          <div key={item.id} className="flex items-center justify-between p-3 border border-gray-200 rounded-lg bg-gray-50">
+            <span 
+              className="text-sm font-medium text-gray-800 flex-1 mr-3 truncate" 
+              title={item.title}
+            >
+              {item.title}
+            </span>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => updateCartQuantity(item.id, item.quantity - 1)}
+                className="w-7 h-7 bg-gray-200 hover:bg-gray-300 text-gray-700 text-sm font-bold rounded-full flex items-center justify-center transition-colors duration-200 border-none cursor-pointer"
+              >
+                -
+              </button>
+              <span className="text-sm font-semibold text-gray-800 min-w-[24px] text-center">
+                {item.quantity}
+              </span>
+              <button
+                onClick={() => updateCartQuantity(item.id, item.quantity + 1)}
+                className="w-7 h-7 bg-gray-200 hover:bg-gray-300 text-gray-700 text-sm font-bold rounded-full flex items-center justify-center transition-colors duration-200 border-none cursor-pointer"
+              >
+                +
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+      
+      {/* Footer */}
+      <div className="p-4 border-t border-gray-200 bg-gray-50 rounded-b-2xl">
+        <div className="flex justify-between items-center mb-3">
+          <span className="font-semibold text-gray-800">Total:</span>
+          <span className="text-xl font-bold text-blue-600">
+            €{getCartTotal().toFixed(2)}
+          </span>
+        </div>
+        <button 
+          onClick={onCheckout} 
+          className="w-full bg-green-600 hover:bg-green-700 text-white py-3 px-4 rounded-lg font-semibold text-sm flex items-center justify-center gap-2 transition-colors duration-200 border-none cursor-pointer"
+        >
+          <ShoppingCart className="h-4 w-4" />
+          Checkout
+        </button>
+      </div>
+    </div>
   );
 };
 

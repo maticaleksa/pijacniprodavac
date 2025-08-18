@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 
-const ImageWithFallback = ({ src, alt, style, containerStyle }) => {
+const ImageWithFallback = ({ src, alt, style, containerStyle, className = "" }) => {
   const [imageSrc, setImageSrc] = useState(src);
   const [hasError, setHasError] = useState(false);
 
@@ -18,19 +18,21 @@ const ImageWithFallback = ({ src, alt, style, containerStyle }) => {
     }
   };
 
+  // Combine Tailwind classes with any additional className prop
+  const containerClasses = `bg-gray-100 bg-cover bg-center bg-no-repeat ${className}`;
+
   return (
-    <div style={{
-      ...containerStyle,
-      backgroundImage: `url(${imageSrc})`,
-      backgroundSize: 'cover',
-      backgroundPosition: 'center center',
-      backgroundRepeat: 'no-repeat',
-      backgroundColor: '#f3f4f6'
-    }}>
+    <div 
+      className={containerClasses}
+      style={{
+        ...containerStyle,
+        backgroundImage: `url(${imageSrc})`,
+      }}
+    >
       <img
         src={imageSrc}
         alt={alt}
-        style={{ display: 'none' }}
+        className="hidden"
         onError={handleImageError}
       />
     </div>

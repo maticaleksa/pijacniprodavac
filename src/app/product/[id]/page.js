@@ -1,9 +1,9 @@
-// Create: src/app/product/[id]/page.js
+// Create: src/app/product/[id]/page.js - Converted to Tailwind CSS
 "use client"
 
 import React, { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { ShoppingCart, Star, ExternalLink, ArrowLeft, Share2, Heart } from 'lucide-react';
+import { ShoppingCart, Star, ExternalLink, ArrowLeft, Share2, Heart, Shield, RotateCcw } from 'lucide-react';
 import ImageWithFallback from '../../../components/ImageWithFallback';
 
 export default function ProductPage() {
@@ -38,8 +38,47 @@ export default function ProductPage() {
             `${data.product.title} - ${data.product.price}. ${data.product.description.substring(0, 150)}...`
           );
         }
+
+        // Add structured data for SEO
+        const structuredData = {
+          "@context": "https://schema.org/",
+          "@type": "Product",
+          "name": data.product.title,
+          "image": data.product.image,
+          "description": data.product.description,
+          "offers": {
+            "@type": "Offer",
+            "price": parseFloat(data.product.price.replace(/[^\d.]/g, '')),
+            "priceCurrency": "EUR",
+            "availability": "https://schema.org/InStock",
+            "url": window.location.href,
+            "seller": {
+              "@type": "Organization",
+              "name": data.product.seller || "DropShip Store"
+            }
+          },
+          "aggregateRating": {
+            "@type": "AggregateRating",
+            "ratingValue": data.product.rating,
+            "reviewCount": data.product.reviews,
+            "bestRating": "5",
+            "worstRating": "1"
+          }
+        };
+
+        // Add structured data to head
+        let existingScript = document.getElementById('product-structured-data');
+        if (existingScript) {
+          existingScript.remove();
+        }
+        
+        const script = document.createElement('script');
+        script.id = 'product-structured-data';
+        script.type = 'application/ld+json';
+        script.textContent = JSON.stringify(structuredData);
+        document.head.appendChild(script);
+
       } else {
-        // Product not found
         router.push('/404');
       }
     } catch (error) {
@@ -90,449 +129,155 @@ export default function ProductPage() {
     }
   };
 
-  const shareProduct = () => {
-    if (navigator.share) {
-      navigator.share({
-        title: product.title,
-        text: `Check out this product: ${product.title}`,
-        url: window.location.href,
-      });
-    } else {
-      // Fallback - copy URL to clipboard
-      navigator.clipboard.writeText(window.location.href);
-      alert('Product link copied to clipboard!');
-    }
-  };
-
   if (loading) {
     return (
-      <div style={{ 
-        minHeight: '100vh', 
-        display: 'flex', 
-        alignItems: 'center', 
-        justifyContent: 'center',
-        backgroundColor: '#f8fafc'
-      }}>
-        <div style={{
-          width: '40px',
-          height: '40px',
-          border: '4px solid #e5e7eb',
-          borderTop: '4px solid #3b82f6',
-          borderRadius: '50%',
-          animation: 'spin 1s linear infinite'
-        }}></div>
-        <style jsx>{`
-          @keyframes spin {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(360deg); }
-          }
-        `}</style>
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="animate-spin rounded-full h-12 w-12 border-4 border-blue-600 border-t-transparent"></div>
       </div>
     );
   }
 
   if (!product) {
-    return (
-      <div style={{ 
-        minHeight: '100vh', 
-        display: 'flex', 
-        alignItems: 'center', 
-        justifyContent: 'center',
-        backgroundColor: '#f8fafc'
-      }}>
-        <div style={{ textAlign: 'center' }}>
-          <h1 style={{ fontSize: '48px', color: '#ef4444', margin: '0 0 16px 0' }}>404</h1>
-          <p style={{ fontSize: '18px', color: '#6b7280', margin: '0 0 24px 0' }}>Product not found</p>
-          <button
-            onClick={() => router.push('/')}
-            style={{
-              padding: '12px 24px',
-              backgroundColor: '#3b82f6',
-              color: 'white',
-              border: 'none',
-              borderRadius: '8px',
-              fontSize: '16px',
-              cursor: 'pointer'
-            }}
-          >
-            Back to Store
-          </button>
-        </div>
-      </div>
-    );
+    return <div className="min-h-screen flex items-center justify-center text-gray-500">Product not found</div>;
   }
 
   return (
-    <div style={{ minHeight: '100vh', backgroundColor: '#f8fafc' }}>
-      {/* Navigation Header */}
-      <div style={{
-        backgroundColor: 'white',
-        borderBottom: '1px solid #e5e7eb',
-        padding: '16px 0'
-      }}>
-        <div style={{
-          maxWidth: '1200px',
-          margin: '0 auto',
-          padding: '0 16px',
-          display: 'flex',
-          alignItems: 'center',
-          gap: '16px'
-        }}>
-          <button
-            onClick={() => router.back()}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
-              padding: '8px 16px',
-              backgroundColor: '#f3f4f6',
-              border: 'none',
-              borderRadius: '6px',
-              color: '#374151',
-              cursor: 'pointer',
-              fontSize: '14px'
-            }}
-          >
-            <ArrowLeft style={{ height: '16px', width: '16px' }} />
-            Back
-          </button>
-          
-          <div style={{ flex: 1 }}>
-            <h1 style={{
-              fontSize: '18px',
-              fontWeight: '600',
-              color: '#111827',
-              margin: 0,
-              overflow: 'hidden',
-              textOverflow: 'ellipsis',
-              whiteSpace: 'nowrap'
-            }}>
-              {product.title}
-            </h1>
-          </div>
+    <div className="min-h-screen bg-gray-50">
+      <div className="max-w-6xl mx-auto px-4 py-8">
+        {/* Back Navigation */}
+        <button
+          onClick={() => router.back()}
+          className="flex items-center gap-2 text-blue-600 hover:text-blue-700 mb-6 transition-colors"
+        >
+          <ArrowLeft className="h-5 w-5" />
+          Back to Products
+        </button>
 
-          <button
-            onClick={shareProduct}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
-              padding: '8px 16px',
-              backgroundColor: '#f3f4f6',
-              border: 'none',
-              borderRadius: '6px',
-              color: '#374151',
-              cursor: 'pointer',
-              fontSize: '14px'
-            }}
-          >
-            <Share2 style={{ height: '16px', width: '16px' }} />
-            Share
-          </button>
-        </div>
-      </div>
-
-      {/* Product Content */}
-      <div style={{
-        maxWidth: '1200px',
-        margin: '0 auto',
-        padding: '32px 16px'
-      }}>
-        <div style={{
-          display: 'grid',
-          gridTemplateColumns: window.innerWidth > 768 ? '1fr 1fr' : '1fr',
-          gap: '48px',
-          backgroundColor: 'white',
-          borderRadius: '12px',
-          padding: '32px',
-          boxShadow: '0 4px 6px rgba(0, 0, 0, 0.05)'
-        }}>
-          {/* Product Image */}
-          <div>
-            <ImageWithFallback
-              src={product.image}
-              alt={product.title}
-              containerStyle={{
-                width: '100%',
-                height: '500px',
-                borderRadius: '12px',
-                overflow: 'hidden',
-                marginBottom: '16px'
-              }}
-            />
-            
-            {/* Image Gallery Placeholder */}
-            <div style={{
-              display: 'flex',
-              gap: '12px',
-              justifyContent: 'center'
-            }}>
-              {[1,2,3,4].map(i => (
-                <div
-                  key={i}
-                  style={{
-                    width: '60px',
-                    height: '60px',
-                    backgroundColor: '#f3f4f6',
-                    borderRadius: '8px',
-                    backgroundImage: `url(${product.image})`,
-                    backgroundSize: 'cover',
-                    backgroundPosition: 'center',
-                    opacity: i === 1 ? 1 : 0.6,
-                    cursor: 'pointer',
-                    border: i === 1 ? '2px solid #3b82f6' : '2px solid transparent'
-                  }}
-                />
-              ))}
+        <div className="bg-white rounded-2xl shadow-lg overflow-hidden">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 p-8">
+            {/* Image Section */}
+            <div>
+              <ImageWithFallback
+                src={product.image}
+                alt={product.title}
+                containerStyle={{
+                  height: '500px',
+                  borderRadius: '16px',
+                  border: '1px solid #e5e7eb'
+                }}
+              />
             </div>
-          </div>
 
-          {/* Product Details */}
-          <div>
-            <h1 style={{
-              fontSize: '28px',
-              fontWeight: '700',
-              color: '#111827',
-              marginBottom: '16px',
-              lineHeight: '1.3'
-            }}>
-              {product.title}
-            </h1>
-
-            {/* Rating */}
-            <div style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
-              marginBottom: '24px'
-            }}>
-              <div style={{ display: 'flex', alignItems: 'center' }}>
-                {[1,2,3,4,5].map(i => (
-                  <Star 
-                    key={i}
-                    style={{ 
-                      height: '18px', 
-                      width: '18px', 
-                      color: '#fbbf24', 
-                      fill: i <= parseFloat(product.rating) ? '#fbbf24' : 'none'
-                    }} 
-                  />
-                ))}
+            {/* Product Info Section */}
+            <div className="space-y-6">
+              {/* Title and Actions */}
+              <div className="flex justify-between items-start">
+                <h1 className="text-3xl font-bold text-gray-900 flex-1 pr-4">
+                  {product.title}
+                </h1>
+                <div className="flex gap-2">
+                  <button className="p-2 text-gray-400 hover:text-red-500 rounded-full hover:bg-gray-100 transition-colors">
+                    <Heart className="h-6 w-6" />
+                  </button>
+                  <button className="p-2 text-gray-400 hover:text-blue-500 rounded-full hover:bg-gray-100 transition-colors">
+                    <Share2 className="h-6 w-6" />
+                  </button>
+                </div>
               </div>
-              <span style={{ fontSize: '16px', color: '#6b7280', fontWeight: '500' }}>
-                {product.rating} ({product.reviews} reviews)
-              </span>
-            </div>
 
-            {/* Price */}
-            <div style={{
-              marginBottom: '32px'
-            }}>
-              <div style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '12px',
-                marginBottom: '8px'
-              }}>
-                <span style={{
-                  fontSize: '36px',
-                  fontWeight: '700',
-                  color: '#059669'
-                }}>
-                  {product.price}
-                </span>
+              {/* Price */}
+              <div className="flex items-center gap-4">
+                <span className="text-4xl font-bold text-green-600">{product.price}</span>
                 {product.originalPrice && (
-                  <span style={{
-                    fontSize: '24px',
-                    color: '#9ca3af',
-                    textDecoration: 'line-through'
-                  }}>
-                    {product.originalPrice}
-                  </span>
+                  <span className="text-2xl text-gray-400 line-through">{product.originalPrice}</span>
                 )}
               </div>
-              <p style={{
-                fontSize: '14px',
-                color: '#6b7280',
-                margin: 0
-              }}>
-                Free shipping • Fast delivery
-              </p>
-            </div>
 
-            {/* Quantity Selector */}
-            <div style={{
-              marginBottom: '32px'
-            }}>
-              <label style={{
-                fontSize: '16px',
-                fontWeight: '600',
-                color: '#374151',
-                display: 'block',
-                marginBottom: '8px'
-              }}>
-                Quantity:
-              </label>
-              <div style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '12px'
-              }}>
+              {/* Rating */}
+              <div className="flex items-center gap-4">
+                <div className="flex items-center">
+                  <Star className="h-5 w-5 text-yellow-400 fill-yellow-400" />
+                  <span className="ml-1 font-semibold">{product.rating}</span>
+                </div>
+                <span className="text-gray-600">({product.reviews} reviews)</span>
+              </div>
+
+              {/* Benefits */}
+              <div className="bg-blue-50 p-4 rounded-lg">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm text-blue-700">
+                  <div className="flex items-center gap-2">
+                    <Shield className="h-4 w-4" />
+                    <span>Buyer Protection</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <RotateCcw className="h-4 w-4" />
+                    <span>15-Day Returns</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Quantity Selector - CONVERTED TO TAILWIND */}
+              <div className="mb-8">
+                <label className="block text-base font-semibold text-gray-700 mb-2">
+                  Quantity:
+                </label>
+                <div className="flex items-center gap-3">
+                  <button
+                    onClick={() => setQuantity(Math.max(1, quantity - 1))}
+                    className="w-10 h-10 rounded-lg bg-gray-100 hover:bg-gray-200 border-none flex items-center justify-center cursor-pointer text-lg font-bold transition-colors duration-200"
+                  >
+                    -
+                  </button>
+                  <span className="text-lg font-semibold min-w-[40px] text-center">
+                    {quantity}
+                  </span>
+                  <button
+                    onClick={() => setQuantity(quantity + 1)}
+                    className="w-10 h-10 rounded-lg bg-gray-100 hover:bg-gray-200 border-none flex items-center justify-center cursor-pointer text-lg font-bold transition-colors duration-200"
+                  >
+                    +
+                  </button>
+                </div>
+              </div>
+
+              {/* Action Buttons - CONVERTED TO TAILWIND */}
+              <div className="flex flex-col sm:flex-row gap-4">
                 <button
-                  onClick={() => setQuantity(Math.max(1, quantity - 1))}
-                  style={{
-                    width: '40px',
-                    height: '40px',
-                    borderRadius: '8px',
-                    backgroundColor: '#f3f4f6',
-                    border: 'none',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    cursor: 'pointer',
-                    fontSize: '18px',
-                    fontWeight: 'bold'
-                  }}
+                  onClick={addToCart}
+                  disabled={addedToCart}
+                  className={`flex-1 py-4 px-6 rounded-xl font-semibold text-base flex items-center justify-center gap-2 transition-all duration-200 ${
+                    addedToCart
+                      ? 'bg-green-500 text-white'
+                      : 'bg-blue-600 hover:bg-blue-700 text-white'
+                  }`}
                 >
-                  -
+                  <ShoppingCart className="h-5 w-5" />
+                  {addedToCart ? 'Added to Cart!' : 'Add to Cart'}
                 </button>
-                <span style={{
-                  fontSize: '18px',
-                  fontWeight: '600',
-                  minWidth: '40px',
-                  textAlign: 'center'
-                }}>
-                  {quantity}
-                </span>
+
                 <button
-                  onClick={() => setQuantity(quantity + 1)}
-                  style={{
-                    width: '40px',
-                    height: '40px',
-                    borderRadius: '8px',
-                    backgroundColor: '#f3f4f6',
-                    border: 'none',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    cursor: 'pointer',
-                    fontSize: '18px',
-                    fontWeight: 'bold'
-                  }}
+                  onClick={handleBuyNow}
+                  className="flex-1 bg-green-600 hover:bg-green-700 text-white py-4 px-6 rounded-xl font-semibold text-base flex items-center justify-center gap-2 transition-colors duration-200"
                 >
-                  +
+                  <ExternalLink className="h-5 w-5" />
+                  Buy Now
                 </button>
               </div>
-            </div>
 
-            {/* Action Buttons */}
-            <div style={{
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '16px',
-              marginBottom: '32px'
-            }}>
-              {/* Buy Now Button */}
-              <button
-                onClick={handleBuyNow}
-                style={{
-                  width: '100%',
-                  padding: '16px 32px',
-                  backgroundColor: '#ff5722',
-                  color: 'white',
-                  border: 'none',
-                  borderRadius: '8px',
-                  fontSize: '18px',
-                  fontWeight: '600',
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '8px',
-                  transition: 'all 0.2s ease'
-                }}
-                onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#e64a19'}
-                onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#ff5722'}
-              >
-                <ExternalLink style={{ height: '20px', width: '20px' }} />
-                Buy Now on AliExpress
-              </button>
-
-              {/* Add to Cart Button */}
-              <button
-                onClick={addToCart}
-                style={{
-                  width: '100%',
-                  padding: '16px 32px',
-                  backgroundColor: addedToCart ? '#059669' : '#3b82f6',
-                  color: 'white',
-                  border: 'none',
-                  borderRadius: '8px',
-                  fontSize: '18px',
-                  fontWeight: '600',
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '8px',
-                  transition: 'all 0.2s ease'
-                }}
-                onMouseEnter={(e) => {
-                  if (!addedToCart) e.currentTarget.style.backgroundColor = '#2563eb';
-                }}
-                onMouseLeave={(e) => {
-                  if (!addedToCart) e.currentTarget.style.backgroundColor = '#3b82f6';
-                }}
-              >
-                <ShoppingCart style={{ height: '20px', width: '20px' }} />
-                {addedToCart ? 'Added to Cart!' : 'Add to Cart'}
-              </button>
-            </div>
-
-            {/* Product Info */}
-            <div style={{
-              backgroundColor: '#f9fafb',
-              padding: '20px',
-              borderRadius: '8px',
-              marginBottom: '24px'
-            }}>
-              <h3 style={{
-                fontSize: '16px',
-                fontWeight: '600',
-                color: '#374151',
-                marginBottom: '12px'
-              }}>
-                Product Information
-              </h3>
-              <div style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
-                gap: '8px',
-                fontSize: '14px'
-              }}>
-                <div><strong>Seller:</strong> {product.seller}</div>
-                <div><strong>Shipping:</strong> {product.shipping}</div>
-                <div><strong>Rating:</strong> {product.rating}/5</div>
-                <div><strong>Reviews:</strong> {product.reviews}</div>
+              {/* Product Details */}
+              <div className="bg-gray-50 p-4 rounded-lg space-y-2 text-sm">
+                <div><strong className="text-gray-700">Seller:</strong> {product.seller}</div>
+                <div><strong className="text-gray-700">Shipping:</strong> {product.shipping}</div>
+                <div><strong className="text-gray-700">Product ID:</strong> {product.productId}</div>
               </div>
             </div>
+          </div>
 
-            {/* Description */}
-            <div>
-              <h3 style={{
-                fontSize: '18px',
-                fontWeight: '600',
-                color: '#374151',
-                marginBottom: '12px'
-              }}>
-                Description
-              </h3>
-              <p style={{
-                fontSize: '16px',
-                color: '#6b7280',
-                lineHeight: '1.6',
-                margin: 0
-              }}>
+          {/* Description Section */}
+          <div className="px-8 pb-8">
+            <div className="border-t pt-8">
+              <h2 className="text-2xl font-bold text-gray-900 mb-4">Product Description</h2>
+              <p className="text-gray-700 leading-relaxed whitespace-pre-line">
                 {product.description}
               </p>
             </div>

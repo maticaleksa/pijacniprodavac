@@ -1,48 +1,58 @@
 "use client"
 
-import React, { useState } from 'react';
-import { ShoppingCart, X, CheckCircle } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { X, CheckCircle, ShoppingCart } from 'lucide-react';
 
 const CheckoutForm = ({ onSubmit, onClose, cartItems, total, isLoading }) => {
   const [formData, setFormData] = useState({
-    name: '',
-    email: '',
-    phone: '',
-    address: ''
+    customerName: '',
+    customerEmail: '',
+    customerPhone: '',
+    customerAddress: ''
   });
   const [orderLoading, setOrderLoading] = useState(false);
+
+  // Auto-focus first input
+  useEffect(() => {
+    const firstInput = document.querySelector('input[name="customerName"]');
+    if (firstInput) firstInput.focus();
+  }, []);
+
+  const handleInputChange = (e) => {
+    setFormData(prev => ({
+      ...prev,
+      [e.target.name]: e.target.value
+    }));
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     
     // Basic validation
-    if (!formData.name || !formData.email || !formData.address) {
+    if (!formData.customerName.trim() || !formData.customerEmail.trim() || !formData.customerAddress.trim()) {
       alert('Please fill in all required fields');
+      return;
+    }
+
+    // Email validation
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(formData.customerEmail)) {
+      alert('Please enter a valid email address');
       return;
     }
 
     setOrderLoading(true);
 
     try {
-      console.log('🛒 Creating order directly (payment skipped for testing)...');
-      
-      // Create order directly - skip payment processing
       const response = await fetch('/api/orders', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          customerName: formData.name,
-          customerEmail: formData.email,
-          customerPhone: formData.phone,
-          customerAddress: formData.address,
-          paymentMethod: 'direct_success', // Mark as direct success
+          ...formData,
           totalAmount: total,
-          triggerWebhook: true, // Trigger automation immediately
-          paymentId: 'direct_' + Date.now(),
+          paymentMethod: 'manual',
           items: cartItems.map(item => ({
-            productId: item.id,
+            productId: item.id.toString(),
             title: item.title,
             price: item.price,
             image: item.image,
@@ -52,27 +62,15 @@ const CheckoutForm = ({ onSubmit, onClose, cartItems, total, isLoading }) => {
       });
 
       const data = await response.json();
-
+      
       if (data.success) {
-        console.log('✅ Order created successfully:', data.order);
-        
-        // Call the parent's onSubmit to clear cart and show success
-        onSubmit({
-          success: true,
-          orderId: data.order.id,
-          message: 'Order placed successfully!'
-        });
-        
-        // Close the checkout form
-        onClose();
-        
+        onSubmit({ success: true, order: data.order });
       } else {
-        console.error('❌ Order creation failed:', data.error);
-        alert('Failed to create order: ' + data.error);
+        onSubmit({ success: false, error: data.error });
       }
     } catch (error) {
-      console.error('❌ Checkout error:', error);
-      alert('Failed to process order. Please try again.');
+      console.error('Order error:', error);
+      onSubmit({ success: false, error: error.message });
     } finally {
       setOrderLoading(false);
     }
@@ -80,209 +78,139 @@ const CheckoutForm = ({ onSubmit, onClose, cartItems, total, isLoading }) => {
 
   return (
     <>
-      <style>
-        {`
-          @keyframes spin {
-            from { transform: rotate(0deg); }
-            to { transform: rotate(360deg); }
-          }
-        `}
-      </style>
-      
-      <div style={{
-        position: 'fixed',
-        inset: 0,
-        backgroundColor: 'rgba(0, 0, 0, 0.5)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: '16px',
-        zIndex: 50
-      }}>
-        <div style={{
-          backgroundColor: 'white',
-          borderRadius: '16px',
-          maxWidth: '600px',
-          width: '100%',
-          maxHeight: '90vh',
-          overflowY: 'auto',
-          boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)'
-        }}>
-          <div style={{ padding: '24px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
-              <h2 style={{ fontSize: '24px', fontWeight: 'bold', color: '#111827', margin: 0 }}>
-                Complete Your Order
-              </h2>
-              <button
-                onClick={onClose}
-                style={{
-                  padding: '8px',
-                  backgroundColor: '#f3f4f6',
-                  borderRadius: '50%',
-                  border: 'none',
-                  cursor: 'pointer',
-                  transition: 'all 0.2s ease'
-                }}
-                onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#e5e7eb'}
-                onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#f3f4f6'}
-              >
-                <X style={{ height: '20px', width: '20px', color: '#6b7280' }} />
-              </button>
-            </div>
+      {/* Backdrop */}
+      <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+        {/* Modal */}
+        <div className="bg-white rounded-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl">
+          {/* Header */}
+          <div className="flex justify-between items-center p-6 border-b border-gray-200">
+            <h2 className="text-2xl font-bold text-gray-900">Complete Your Order</h2>
+            <button
+              onClick={onClose}
+              className="p-2 hover:bg-gray-100 rounded-full transition-colors"
+            >
+              <X className="h-5 w-5 text-gray-500" />
+            </button>
+          </div>
 
-            {/* Order Summary */}
-            <div style={{ backgroundColor: '#f9fafb', borderRadius: '8px', padding: '16px', marginBottom: '24px' }}>
-              <h3 style={{ fontSize: '16px', fontWeight: '600', color: '#111827', marginBottom: '12px' }}>Order Summary</h3>
+          {/* Order Summary */}
+          <div className="p-6 bg-gray-50 border-b border-gray-200">
+            <h3 className="text-lg font-semibold text-gray-900 mb-4">Order Summary</h3>
+            <div className="space-y-3">
               {cartItems.map((item) => (
-                <div key={item.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                  <span style={{ fontSize: '14px', color: '#6b7280' }}>{item.title} × {item.quantity}</span>
-                  <span style={{ fontSize: '14px', fontWeight: '600', color: '#111827' }}>
-                    €{(parseFloat(item.price.replace(/[^\d.]/g, '')) * item.quantity).toFixed(2)}
-                  </span>
+                <div key={item.id} className="flex items-center justify-between">
+                  <div className="flex items-center space-x-3">
+                    <img 
+                      src={item.image} 
+                      alt={item.title}
+                      className="w-12 h-12 object-cover rounded-lg"
+                    />
+                    <div>
+                      <p className="font-medium text-gray-900 text-sm">{item.title}</p>
+                      <p className="text-gray-600 text-sm">Qty: {item.quantity}</p>
+                    </div>
+                  </div>
+                  <p className="font-semibold text-gray-900">{item.price}</p>
                 </div>
               ))}
-              <div style={{ borderTop: '1px solid #e5e7eb', paddingTop: '12px', marginTop: '12px' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <span style={{ fontSize: '18px', fontWeight: 'bold', color: '#111827' }}>Total:</span>
-                  <span style={{ fontSize: '18px', fontWeight: 'bold', color: '#059669' }}>€{total.toFixed(2)}</span>
+            </div>
+            <div className="flex justify-between items-center mt-4 pt-4 border-t border-gray-300">
+              <span className="text-lg font-bold text-gray-900">Total:</span>
+              <span className="text-xl font-bold text-green-600">€{total.toFixed(2)}</span>
+            </div>
+          </div>
+
+          {/* Customer Information Form */}
+          <div className="p-6">
+            <h3 className="text-lg font-semibold text-gray-900 mb-4">Customer Information</h3>
+            
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    Full Name *
+                  </label>
+                  <input
+                    type="text"
+                    name="customerName"
+                    value={formData.customerName}
+                    onChange={handleInputChange}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    placeholder="Enter your full name"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    Email Address *
+                  </label>
+                  <input
+                    type="email"
+                    name="customerEmail"
+                    value={formData.customerEmail}
+                    onChange={handleInputChange}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    placeholder="Enter your email"
+                    required
+                  />
                 </div>
               </div>
-            </div>
-
-            {/* Customer Form */}
-            <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-              <div>
-                <label style={{ display: 'block', fontSize: '14px', fontWeight: '600', color: '#374151', marginBottom: '6px' }}>
-                  Full Name *
-                </label>
-                <input
-                  type="text"
-                  value={formData.name}
-                  onChange={(e) => setFormData({...formData, name: e.target.value})}
-                  style={{
-                    width: '100%',
-                    padding: '10px 12px',
-                    border: '2px solid #d1d5db',
-                    borderRadius: '6px',
-                    fontSize: '14px',
-                    boxSizing: 'border-box'
-                  }}
-                  placeholder="John Doe"
-                  required
-                />
-              </div>
 
               <div>
-                <label style={{ display: 'block', fontSize: '14px', fontWeight: '600', color: '#374151', marginBottom: '6px' }}>
-                  Email Address *
-                </label>
-                <input
-                  type="email"
-                  value={formData.email}
-                  onChange={(e) => setFormData({...formData, email: e.target.value})}
-                  style={{
-                    width: '100%',
-                    padding: '10px 12px',
-                    border: '2px solid #d1d5db',
-                    borderRadius: '6px',
-                    fontSize: '14px',
-                    boxSizing: 'border-box'
-                  }}
-                  placeholder="john@example.com"
-                  required
-                />
-              </div>
-
-              <div>
-                <label style={{ display: 'block', fontSize: '14px', fontWeight: '600', color: '#374151', marginBottom: '6px' }}>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
                   Phone Number
                 </label>
                 <input
                   type="tel"
-                  value={formData.phone}
-                  onChange={(e) => setFormData({...formData, phone: e.target.value})}
-                  style={{
-                    width: '100%',
-                    padding: '10px 12px',
-                    border: '2px solid #d1d5db',
-                    borderRadius: '6px',
-                    fontSize: '14px',
-                    boxSizing: 'border-box'
-                  }}
-                  placeholder="+381 60 123 4567"
+                  name="customerPhone"
+                  value={formData.customerPhone}
+                  onChange={handleInputChange}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  placeholder="Enter your phone number"
                 />
               </div>
 
               <div>
-                <label style={{ display: 'block', fontSize: '14px', fontWeight: '600', color: '#374151', marginBottom: '6px' }}>
-                  Shipping Address *
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Delivery Address *
                 </label>
                 <textarea
-                  value={formData.address}
-                  onChange={(e) => setFormData({...formData, address: e.target.value})}
-                  style={{
-                    width: '100%',
-                    padding: '10px 12px',
-                    border: '2px solid #d1d5db',
-                    borderRadius: '6px',
-                    fontSize: '14px',
-                    boxSizing: 'border-box',
-                    minHeight: '80px',
-                    resize: 'vertical'
-                  }}
-                  placeholder="Street address, city, postal code, country"
+                  name="customerAddress"
+                  value={formData.customerAddress}
+                  onChange={handleInputChange}
+                  rows="3"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 resize-none"
+                  placeholder="Enter your full delivery address"
                   required
                 />
               </div>
 
-              {/* Testing Notice */}
-              <div style={{ backgroundColor: '#fef3c7', border: '1px solid #f59e0b', borderRadius: '6px', padding: '12px', fontSize: '14px', color: '#92400e' }}>
-                <CheckCircle style={{ height: '16px', width: '16px', display: 'inline', marginRight: '8px' }} />
-                <strong>Testing Mode:</strong> Payment is skipped for testing. Order will be created immediately.
-              </div>
-
+              {/* Submit Button */}
               <button
                 type="submit"
                 disabled={isLoading || orderLoading}
-                style={{
-                  width: '100%',
-                  backgroundColor: (isLoading || orderLoading) ? '#9ca3af' : '#059669',
-                  color: 'white',
-                  padding: '14px 24px',
-                  borderRadius: '8px',
-                  border: 'none',
-                  fontSize: '16px',
-                  fontWeight: '600',
-                  cursor: (isLoading || orderLoading) ? 'not-allowed' : 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '8px',
-                  transition: 'all 0.2s ease'
-                }}
+                className={`w-full py-3 px-6 rounded-lg font-semibold text-base flex items-center justify-center gap-2 transition-all duration-200 ${
+                  (isLoading || orderLoading)
+                    ? 'bg-gray-400 cursor-not-allowed'
+                    : 'bg-green-600 hover:bg-green-700 cursor-pointer'
+                } text-white`}
               >
                 {(isLoading || orderLoading) ? (
                   <>
-                    <div style={{ 
-                      width: '16px', 
-                      height: '16px', 
-                      border: '2px solid #ffffff', 
-                      borderTop: '2px solid transparent', 
-                      borderRadius: '50%', 
-                      animation: 'spin 1s linear infinite' 
-                    }}></div>
+                    <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
                     <span>Creating Order...</span>
                   </>
                 ) : (
                   <>
-                    <CheckCircle style={{ height: '16px', width: '16px' }} />
+                    <CheckCircle className="h-4 w-4" />
                     <span>Complete Order - €{total.toFixed(2)}</span>
                   </>
                 )}
               </button>
             </form>
 
-            <div style={{ marginTop: '16px', textAlign: 'center', fontSize: '12px', color: '#6b7280' }}>
+            <div className="mt-4 text-center text-xs text-gray-600">
               💡 Testing mode - real payment integration can be added later
             </div>
           </div>

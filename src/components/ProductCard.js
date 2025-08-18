@@ -1,4 +1,4 @@
-// Updated: src/components/ProductCard.js
+// Updated: src/components/ProductCard.js - Converted to Tailwind CSS
 "use client"
 
 import React from 'react';
@@ -45,26 +45,10 @@ const ProductCard = ({ product, onAddToCart }) => {
   return (
     <div 
       onClick={handleCardClick}
-      style={{
-        backgroundColor: 'white',
-        borderRadius: '8px',
-        boxShadow: '0 4px 6px rgba(0, 0, 0, 0.1)',
-        border: '1px solid #e5e7eb',
-        overflow: 'hidden',
-        transition: 'all 0.3s ease',
-        cursor: 'pointer',
-        height: 'fit-content'
-      }}
-      onMouseEnter={(e) => {
-        e.currentTarget.style.transform = 'translateY(-4px)';
-        e.currentTarget.style.boxShadow = '0 12px 24px rgba(0,0,0,0.15)';
-      }}
-      onMouseLeave={(e) => {
-        e.currentTarget.style.transform = 'translateY(0)';
-        e.currentTarget.style.boxShadow = '0 4px 6px rgba(0, 0, 0, 0.1)';
-      }}
+      className="bg-white rounded-lg shadow-md border border-gray-200 overflow-hidden transition-all duration-300 cursor-pointer h-fit hover:-translate-y-1 hover:shadow-xl"
     >
-      <div style={{ position: 'relative' }}>
+      {/* Image Section */}
+      <div className="relative">
         <ImageWithFallback
           src={product.image}
           alt={product.title}
@@ -75,123 +59,53 @@ const ProductCard = ({ product, onAddToCart }) => {
         />
         
         {/* View Details Badge */}
-        <div
-          style={{
-            position: 'absolute',
-            top: '8px',
-            right: '8px',
-            padding: '4px 8px',
-            backgroundColor: 'rgba(59, 130, 246, 0.9)',
-            borderRadius: '12px',
-            fontSize: '12px',
-            color: 'white',
-            fontWeight: '500',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '4px'
-          }}
-        >
-          <Eye style={{ height: '12px', width: '12px' }} />
+        <div className="absolute top-2 right-2 px-2 py-1 bg-blue-600/90 rounded-xl text-xs text-white font-medium flex items-center gap-1">
+          <Eye className="h-3 w-3" />
           View
         </div>
       </div>
       
-      <div style={{ padding: '16px' }}>
-        <h3 style={{
-          fontSize: '15px',
-          fontWeight: '600',
-          color: '#111827',
-          marginBottom: '8px',
-          height: '40px',
-          overflow: 'hidden',
-          display: '-webkit-box',
-          WebkitLineClamp: 2,
-          WebkitBoxOrient: 'vertical',
-          lineHeight: '1.3'
-        }}>
+      {/* Content Section */}
+      <div className="p-4">
+        {/* Title - CONVERTED TO TAILWIND */}
+        <h3 className="text-[15px] font-semibold text-gray-900 mb-2 h-10 overflow-hidden line-clamp-2 leading-[1.3]">
           {product.title}
         </h3>
         
-        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '8px' }}>
-          <div style={{ display: 'flex', alignItems: 'center' }}>
-            <Star style={{ height: '14px', width: '14px', color: '#fbbf24', fill: '#fbbf24' }} />
-            <span style={{ fontSize: '13px', color: '#6b7280', marginLeft: '3px', fontWeight: '500' }}>{product.rating}</span>
+        {/* Rating and Reviews - CONVERTED TO TAILWIND */}
+        <div className="flex items-center gap-1.5 mb-2">
+          <div className="flex items-center">
+            <Star className="h-3.5 w-3.5 text-yellow-400 fill-yellow-400" />
+            <span className="text-[13px] text-gray-600 ml-0.5 font-medium">{product.rating}</span>
           </div>
-          <span style={{ fontSize: '13px', color: '#9ca3af' }}>({product.reviews})</span>
+          <span className="text-[12px] text-gray-500">({product.reviews})</span>
         </div>
         
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <span style={{ fontSize: '18px', fontWeight: 'bold', color: '#059669' }}>{product.price}</span>
-            {product.originalPrice && (
-              <span style={{ fontSize: '14px', color: '#9ca3af', textDecoration: 'line-through' }}>{product.originalPrice}</span>
-            )}
-          </div>
+        {/* Price Section - CONVERTED TO TAILWIND */}
+        <div className="flex items-center gap-2 mb-4">
+          <span className="text-lg font-bold text-green-600">{product.price}</span>
+          {product.originalPrice && (
+            <span className="text-sm text-gray-400 line-through">{product.originalPrice}</span>
+          )}
         </div>
         
-        {/* Two Button Layout */}
-        <div style={{ display: 'flex', gap: '8px', flexDirection: 'column' }}>
+        {/* Action Buttons - CONVERTED TO TAILWIND */}
+        <div className="space-y-2">
           {/* Buy Now Button - Primary */}
           <button
             onClick={handleBuyNow}
-            style={{
-              width: '100%',
-              backgroundColor: '#ff5722',
-              color: 'white',
-              padding: '12px 14px',
-              borderRadius: '6px',
-              border: 'none',
-              fontSize: '14px',
-              fontWeight: '600',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '6px',
-              transition: 'all 0.2s ease'
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.backgroundColor = '#e64a19';
-              e.currentTarget.style.transform = 'translateY(-1px)';
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.backgroundColor = '#ff5722';
-              e.currentTarget.style.transform = 'translateY(0)';
-            }}
+            className="w-full bg-orange-600 hover:bg-orange-700 hover:-translate-y-0.5 text-white py-2.5 px-3.5 rounded-md border-none text-sm font-semibold cursor-pointer flex items-center justify-center gap-1.5 transition-all duration-200"
           >
-            <ExternalLink style={{ height: '14px', width: '14px' }} />
+            <ExternalLink className="h-3.5 w-3.5" />
             <span>Buy Now</span>
           </button>
 
           {/* Add to Cart Button - Secondary */}
           <button
             onClick={handleAddToCart}
-            style={{
-              width: '100%',
-              backgroundColor: '#2563eb',
-              color: 'white',
-              padding: '10px 14px',
-              borderRadius: '6px',
-              border: 'none',
-              fontSize: '14px',
-              fontWeight: '600',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '6px',
-              transition: 'all 0.2s ease'
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.backgroundColor = '#1d4ed8';
-              e.currentTarget.style.transform = 'translateY(-1px)';
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.backgroundColor = '#2563eb';
-              e.currentTarget.style.transform = 'translateY(0)';
-            }}
+            className="w-full bg-blue-600 hover:bg-blue-700 hover:-translate-y-0.5 text-white py-2.5 px-3.5 rounded-md border-none text-sm font-semibold cursor-pointer flex items-center justify-center gap-1.5 transition-all duration-200"
           >
-            <ShoppingCart style={{ height: '14px', width: '14px' }} />
+            <ShoppingCart className="h-3.5 w-3.5" />
             <span>Add to Cart</span>
           </button>
         </div>
