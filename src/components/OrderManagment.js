@@ -260,10 +260,9 @@ Order #${order.id} Details:
 
             {console.log('🎭 Rendering component, orderDetails:', orderDetails)}
             {/* Order Details Modal (for buying items) */}
-            {/* Order Details Modal (for buying items) - SIMPLIFIED VERSION */}
             {orderDetails && (
                 <>
-                    {console.log('🎭 RENDERING SIMPLE MODAL')}
+                    {console.log('🎭 RENDERING MODAL WITH orderDetails.items:', orderDetails.items)}
                     <div
                         style={{
                             position: 'fixed',
@@ -360,67 +359,100 @@ Note: This is dropshipping. No invoices or promotions please.`;
                                 <h3 style={{ color: '#333', marginBottom: '15px' }}>🛒 Items to Purchase:</h3>
 
                                 {orderDetails.items && orderDetails.items.length > 0 ? (
-                                    orderDetails.items.map((item, index) => (
-                                        <div key={index} style={{
-                                            border: '2px solid #ff9800',
-                                            borderRadius: '8px',
-                                            padding: '20px',
-                                            marginBottom: '15px',
-                                            backgroundColor: '#fff3e0'
-                                        }}>
-                                            <div style={{ display: 'flex', gap: '15px', alignItems: 'flex-start' }}>
-                                                <img
-                                                    src={item.productImage || 'https://via.placeholder.com/100'}
-                                                    alt={item.productTitle}
-                                                    style={{ width: '80px', height: '80px', objectFit: 'cover', borderRadius: '4px' }}
-                                                />
+                                    orderDetails.items.map((item, index) => {
+                                        // Debug logging for each item
+                                        console.log('🔍 Item debug:', {
+                                            index,
+                                            title: item.productTitle,
+                                            originalUrl: item.originalUrl,
+                                            hasOriginalUrl: !!item.originalUrl,
+                                            originalUrlType: typeof item.originalUrl,
+                                            allItemKeys: Object.keys(item)
+                                        });
 
-                                                <div style={{ flex: 1 }}>
-                                                    <h4 style={{ margin: '0 0 10px 0', color: '#333' }}>{item.productTitle}</h4>
-                                                    <p style={{ margin: '5px 0', color: '#666' }}>Quantity: {item.quantity}</p>
-                                                    <p style={{ margin: '5px 0', color: '#666' }}>Customer Price: {item.productPrice}</p>
+                                        return (
+                                            <div key={index} style={{
+                                                border: '2px solid #ff9800',
+                                                borderRadius: '8px',
+                                                padding: '20px',
+                                                marginBottom: '15px',
+                                                backgroundColor: '#fff3e0'
+                                            }}>
+                                                <div style={{ display: 'flex', gap: '15px', alignItems: 'flex-start' }}>
+                                                    <img
+                                                        src={item.productImage || 'https://via.placeholder.com/100'}
+                                                        alt={item.productTitle}
+                                                        style={{ width: '80px', height: '80px', objectFit: 'cover', borderRadius: '4px' }}
+                                                    />
 
-                                                    <div style={{ marginTop: '15px', display: 'flex', gap: '10px' }}>
-                                                        <button
-                                                            onClick={() => {
-                                                                const searchTerm = encodeURIComponent(item.productTitle);
-                                                                const aliexpressUrl = `https://www.aliexpress.com/w/wholesale-${searchTerm}.html`;
-                                                                window.open(aliexpressUrl, '_blank');
-                                                            }}
-                                                            style={{
-                                                                padding: '8px 16px',
-                                                                backgroundColor: '#ff5722',
-                                                                color: 'white',
-                                                                border: 'none',
-                                                                borderRadius: '4px',
-                                                                cursor: 'pointer'
-                                                            }}
-                                                        >
-                                                            🔍 Search AliExpress
-                                                        </button>
+                                                    <div style={{ flex: 1 }}>
+                                                        <h4 style={{ margin: '0 0 10px 0', color: '#333' }}>{item.productTitle}</h4>
+                                                        <p style={{ margin: '5px 0', color: '#666' }}>Quantity: {item.quantity}</p>
+                                                        <p style={{ margin: '5px 0', color: '#666' }}>Customer Price: {item.productPrice}</p>
 
-                                                        <button
-                                                            onClick={() => {
-                                                                const itemInfo = `${item.productTitle} - Quantity: ${item.quantity}`;
-                                                                navigator.clipboard.writeText(itemInfo);
-                                                                alert('Item info copied!');
-                                                            }}
-                                                            style={{
-                                                                padding: '8px 16px',
-                                                                backgroundColor: '#607d8b',
-                                                                color: 'white',
-                                                                border: 'none',
-                                                                borderRadius: '4px',
-                                                                cursor: 'pointer'
-                                                            }}
-                                                        >
-                                                            📋 Copy Item
-                                                        </button>
+                                                        {/* FIXED BUTTON SECTION */}
+                                                        <div style={{ marginTop: '15px', display: 'flex', gap: '10px' }}>
+                                                            <button
+                                                                onClick={() => {
+                                                                    console.log('🚀 Button clicked! originalUrl:', item.originalUrl);
+                                                                    
+                                                                    if (item.originalUrl && item.originalUrl.trim() !== '') {
+                                                                        console.log('✅ Opening stored AliExpress URL:', item.originalUrl);
+                                                                        window.open(item.originalUrl, '_blank', 'noopener,noreferrer');
+                                                                    } else {
+                                                                        // Fallback to search if no URL stored
+                                                                        console.log('⚠️ No stored URL, falling back to search');
+                                                                        const searchTerm = encodeURIComponent(item.productTitle);
+                                                                        const aliexpressUrl = `https://www.aliexpress.com/w/wholesale-${searchTerm}.html`;
+                                                                        window.open(aliexpressUrl, '_blank');
+                                                                    }
+                                                                }}
+                                                                style={{
+                                                                    padding: '8px 16px',
+                                                                    backgroundColor: (item.originalUrl && item.originalUrl.trim() !== '') ? '#ff5722' : '#9e9e9e',
+                                                                    color: 'white',
+                                                                    border: 'none',
+                                                                    borderRadius: '4px',
+                                                                    cursor: 'pointer',
+                                                                    display: 'flex',
+                                                                    alignItems: 'center',
+                                                                    gap: '6px'
+                                                                }}
+                                                            >
+                                                                {(item.originalUrl && item.originalUrl.trim() !== '') ? (
+                                                                    <>
+                                                                        🛒 <span>Buy Original</span>
+                                                                    </>
+                                                                ) : (
+                                                                    <>
+                                                                        🔍 <span>Search AliExpress</span>
+                                                                    </>
+                                                                )}
+                                                            </button>
+
+                                                            <button
+                                                                onClick={() => {
+                                                                    const itemInfo = `${item.productTitle} - Quantity: ${item.quantity}`;
+                                                                    navigator.clipboard.writeText(itemInfo);
+                                                                    alert('Item info copied!');
+                                                                }}
+                                                                style={{
+                                                                    padding: '8px 16px',
+                                                                    backgroundColor: '#607d8b',
+                                                                    color: 'white',
+                                                                    border: 'none',
+                                                                    borderRadius: '4px',
+                                                                    cursor: 'pointer'
+                                                                }}
+                                                            >
+                                                                📋 Copy Item
+                                                            </button>
+                                                        </div>
                                                     </div>
                                                 </div>
                                             </div>
-                                        </div>
-                                    ))
+                                        );
+                                    })
                                 ) : (
                                     <div style={{ textAlign: 'center', padding: '40px', color: '#666' }}>
                                         <p>No items found for this order.</p>
@@ -428,7 +460,7 @@ Note: This is dropshipping. No invoices or promotions please.`;
                                 )}
                             </div>
 
-                            {/* Instructions */}
+                            {/* Updated Instructions */}
                             <div style={{
                                 backgroundColor: '#fff9c4',
                                 border: '2px solid #fbc02d',
@@ -438,13 +470,26 @@ Note: This is dropshipping. No invoices or promotions please.`;
                             }}>
                                 <h4 style={{ margin: '0 0 15px 0', color: '#f57f17' }}>📋 Purchase Instructions:</h4>
                                 <ol style={{ color: '#f57f17', lineHeight: '1.6' }}>
-                                    <li>Click "Search AliExpress" for each item</li>
-                                    <li>Find the exact or similar product</li>
-                                    <li>Use the customer information above</li>
+                                    <li><strong>Click "Buy Original"</strong> to open the exact AliExpress product</li>
+                                    <li>If "Search AliExpress" shows instead, the original URL isn't stored - find similar product</li>
+                                    <li>Use the customer information above for shipping</li>
                                     <li>Add note: "This is dropshipping. No invoices please."</li>
-                                    <li>Choose fastest shipping option</li>
+                                    <li>Choose fastest shipping option available</li>
                                     <li>Save tracking numbers and add them using "Add Tracking"</li>
                                 </ol>
+                                
+                                <div style={{ 
+                                    marginTop: '15px', 
+                                    padding: '10px', 
+                                    backgroundColor: '#e8f5e8', 
+                                    borderRadius: '4px',
+                                    border: '1px solid #4caf50'
+                                }}>
+                                    <p style={{ margin: 0, fontSize: '14px', color: '#2e7d32' }}>
+                                        ✅ <strong>Pro Tip:</strong> Orange "Buy Original" buttons open the exact scraped product. 
+                                        Gray "Search" buttons mean we'll search for similar items.
+                                    </p>
+                                </div>
                             </div>
 
                             {/* Close Button */}

@@ -1,4 +1,4 @@
-// src/app/api/orders/route.js - Updated to store URL in order items
+// src/app/api/orders/route.js - FIXED to properly store URLs
 import { getDatabase } from '../../../lib/db.js';
 import { orders, orderItems, products } from '../../../lib/schema.js';
 import { desc, eq } from 'drizzle-orm';
@@ -28,6 +28,7 @@ export async function POST(request) {
   try {
     const orderData = await request.json();
     console.log('📝 Creating order in database for:', orderData.customerName);
+    console.log('📦 Order items received:', orderData.items);
     
     const db = getDatabase();
     
@@ -50,27 +51,41 @@ export async function POST(request) {
     
     console.log('✅ Order saved to database with ID:', savedOrder.id);
 
-    // Create order items with URL lookup
+    // Create order items with URL lookup - ENHANCED
     if (orderData.items && orderData.items.length > 0) {
       const orderItemsData = [];
       
       for (const item of orderData.items) {
-        // Try to get the original product URL if productId is a real product ID
+        console.log('🔍 Processing item:', { 
+          productId: item.productId, 
+          title: item.title,
+          productIdType: typeof item.productId 
+        });
+        
+        // Try to get the original product URL
         let productUrl = null;
         
         try {
+          // The productId should be the database ID (number)
           if (item.productId && typeof item.productId === 'number') {
+            console.log('🔍 Looking up product by ID:', item.productId);
             const product = await db.select().from(products).where(eq(products.id, item.productId)).get();
+            
             if (product) {
               productUrl = product.url;
               console.log('✅ Found original URL for product:', product.title, '→', productUrl);
+            } else {
+              console.log('⚠️ Product not found in database with ID:', item.productId);
             }
+          } else {
+            console.log('⚠️ Invalid productId type or value:', item.productId, typeof item.productId);
           }
         } catch (error) {
-          console.log('⚠️ Could not find original product URL for ID:', item.productId);
+          console.error('❌ Error looking up product URL:', error);
         }
         
-        orderItemsData.push({
+        // Create order item data
+        const orderItemData = {
           orderId: savedOrder.id,
           productId: item.productId,
           productTitle: item.title,
@@ -79,11 +94,29 @@ export async function POST(request) {
           productUrl: productUrl, // Store the original URL
           quantity: item.quantity,
           createdAt: new Date().toISOString()
-        });
+        };
+        
+        console.log('📝 Order item data:', orderItemData);
+        orderItemsData.push(orderItemData);
       }
 
+      // Insert all order items
       await db.insert(orderItems).values(orderItemsData);
-      console.log('✅ Order items saved:', orderItemsData.length, 'items with URLs');
+      console.log('✅ Order items saved:', orderItemsData.length, 'items');
+      
+      // Log which items have URLs
+      const itemsWithUrls = orderItemsData.filter(item => item.productUrl);
+      const itemsWithoutUrls = orderItemsData.filter(item => !item.productUrl);
+      
+      console.log(`🔗 URLs stored for ${itemsWithUrls.length} items:`, 
+        itemsWithUrls.map(item => ({ title: item.productTitle, url: item.productUrl }))
+      );
+      
+      if (itemsWithoutUrls.length > 0) {
+        console.log(`⚠️ No URLs for ${itemsWithoutUrls.length} items:`, 
+          itemsWithoutUrls.map(item => ({ title: item.productTitle, productId: item.productId }))
+        );
+      }
     }
 
     // If this is a test payment, trigger webhook immediately

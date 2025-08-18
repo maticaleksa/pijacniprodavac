@@ -1,9 +1,9 @@
+// Updated: src/components/CustomerStore.js
 "use client"
 
 import React, { useState, useEffect } from 'react';
 import { Search, ShoppingCart, Filter } from 'lucide-react';
 import ProductCard from './ProductCard';
-import ProductModal from './ProductModal';
 import CheckoutForm from './CheckoutForm';
 
 const CustomerStore = () => {
@@ -11,7 +11,6 @@ const CustomerStore = () => {
   const [products, setProducts] = useState([]);
   const [filteredProducts, setFilteredProducts] = useState([]);
   const [searchTerm, setSearchTerm] = useState('');
-  const [selectedProduct, setSelectedProduct] = useState(null);
   const [cart, setCart] = useState([]);
   const [priceRange, setPriceRange] = useState([0, 1000]);
   const [sortBy, setSortBy] = useState('newest');
@@ -128,225 +127,129 @@ const CustomerStore = () => {
     setShowCheckout(true);
   };
 
-//   const handleOrderSubmit = async (customerData) => {
-//     setOrderLoading(true);
-    
-//     try {
-//       const orderData = {
-//         customerName: customerData.name,
-//         customerEmail: customerData.email,
-//         customerPhone: customerData.phone,
-//         customerAddress: customerData.address,
-//         paymentMethod: customerData.paymentMethod,
-//         totalAmount: getCartTotal(),
-//         items: cart.map(item => ({
-//           productId: item.id,
-//           title: item.title,
-//           price: item.price,
-//           image: item.image,
-//           quantity: item.quantity
-//         }))
-//       };
+  const handleOrderSubmit = async (orderResult) => {
+    if (orderResult.success) {
+      // Clear cart and show success
+      setCart([]);
+      setShowCheckout(false);
+      setOrderPlaced(true);
+      
+      console.log('🎉 Order placed successfully:', orderResult);
+      
+      // Auto-hide success message after 5 seconds
+      setTimeout(() => setOrderPlaced(false), 5000);
+    } else {
+      alert('Failed to place order');
+    }
+  };
 
-//       const response = await fetch('/api/orders', {
-//         method: 'POST',
-//         headers: {
-//           'Content-Type': 'application/json',
-//         },
-//         body: JSON.stringify(orderData),
-//       });
-
-//       const data = await response.json();
-
-//       if (data.success) {
-//         // Clear cart and show success
-//         setCart([]);
-//         setShowCheckout(false);
-//         setOrderPlaced(true);
-        
-//         // Auto-hide success message after 5 seconds
-//         setTimeout(() => setOrderPlaced(false), 5000);
-//       } else {
-//         alert('Failed to place order: ' + data.error);
-//       }
-//     } catch (error) {
-//       console.error('Checkout error:', error);
-//       alert('Failed to place order. Please try again.');
-//     } finally {
-//       setOrderLoading(false);
-//     }
-//   };
-
-// when u need to immplement actual payment use method above
-const handleOrderSubmit = async (orderResult) => {
-  if (orderResult.success) {
-    // Clear cart and show success
-    setCart([]);
-    setShowCheckout(false);
-    setOrderPlaced(true);
-    
-    console.log('🎉 Order placed successfully:', orderResult);
-    
-    // Auto-hide success message after 5 seconds
-    setTimeout(() => setOrderPlaced(false), 5000);
-  } else {
-    alert('Failed to place order');
-  }
-};
   return (
-    <div style={{ minHeight: '100vh', backgroundColor: '#f8fafc' }}>
+    <div className="min-h-screen bg-slate-50">
       {/* Header */}
-      <div style={{ 
-        backgroundColor: 'white', 
-        boxShadow: '0 1px 3px 0 rgba(0, 0, 0, 0.1)', 
-        borderBottom: '1px solid #e5e7eb',
-        position: 'sticky',
-        top: 0,
-        zIndex: 40
-      }}>
-        <div style={{ maxWidth: '1280px', margin: '0 auto', padding: '0 16px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', height: '64px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-              <ShoppingCart style={{ height: '32px', width: '32px', color: '#2563eb' }} />
-              <h1 style={{ fontSize: '24px', fontWeight: 'bold', color: '#111827', margin: 0 }}>DropShip Store</h1>
-            </div>
+      <div className="bg-white shadow-sm border-b border-gray-200 sticky top-0 z-40">
+        <div className="max-w-7xl mx-auto px-4">
+          <div className="flex items-center justify-between h-16">
+            <h1 className="text-2xl font-bold text-gray-900">
+              DropShip Store
+            </h1>
             
-            <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-              <div style={{ position: 'relative' }}>
-                <Search style={{ 
-                  position: 'absolute', 
-                  left: '12px', 
-                  top: '50%', 
-                  transform: 'translateY(-50%)', 
-                  height: '18px', 
-                  width: '18px', 
-                  color: '#9ca3af' 
-                }} />
-                <input
-                  type="text"
-                  placeholder="Search products..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  style={{
-                    paddingLeft: '40px',
-                    paddingRight: '16px',
-                    paddingTop: '10px',
-                    paddingBottom: '10px',
-                    border: '2px solid #e5e7eb',
-                    borderRadius: '8px',
-                    fontSize: '14px',
-                    width: '300px',
-                    transition: 'all 0.2s ease',
-                    outline: 'none'
-                  }}
-                  onFocus={(e) => {
-                    e.currentTarget.style.borderColor = '#2563eb';
-                    e.currentTarget.style.boxShadow = '0 0 0 3px rgba(37, 99, 235, 0.1)';
-                  }}
-                  onBlur={(e) => {
-                    e.currentTarget.style.borderColor = '#e5e7eb';
-                    e.currentTarget.style.boxShadow = 'none';
-                  }}
-                />
-              </div>
-              
+            {/* Cart Button */}
+            {cart.length > 0 && (
               <button
-                onClick={() => setShowFilters(!showFilters)}
-                style={{
-                  padding: '10px',
-                  color: '#4b5563',
-                  backgroundColor: showFilters ? '#dbeafe' : 'transparent',
-                  borderRadius: '8px',
-                  border: '2px solid transparent',
-                  cursor: 'pointer',
-                  transition: 'all 0.2s ease'
-                }}
-                onMouseEnter={(e) => {
-                  if (!showFilters) e.currentTarget.style.backgroundColor = '#f3f4f6';
-                }}
-                onMouseLeave={(e) => {
-                  if (!showFilters) e.currentTarget.style.backgroundColor = 'transparent';
-                }}
+                onClick={handleCheckout}
+                className="flex items-center gap-2 px-4 py-2 bg-blue-500 text-white border-none rounded-lg cursor-pointer text-sm font-semibold hover:bg-blue-600 transition-colors"
               >
-                <Filter style={{ height: '20px', width: '20px' }} />
+                <ShoppingCart className="h-4 w-4" />
+                Cart ({getCartItemCount()})
               </button>
-              
-              <div style={{ position: 'relative' }}>
-                <ShoppingCart style={{ height: '24px', width: '24px', color: '#4b5563' }} />
-                {getCartItemCount() > 0 && (
-                  <span style={{
-                    position: 'absolute',
-                    top: '-8px',
-                    right: '-8px',
-                    backgroundColor: '#2563eb',
-                    color: 'white',
-                    fontSize: '12px',
-                    fontWeight: 'bold',
-                    borderRadius: '50%',
-                    height: '20px',
-                    width: '20px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center'
-                  }}>
-                    {getCartItemCount()}
-                  </span>
-                )}
-              </div>
-            </div>
+            )}
           </div>
         </div>
       </div>
 
-      {/* Filters */}
-      {showFilters && (
-        <div style={{ backgroundColor: 'white', borderBottom: '1px solid #e5e7eb', padding: '16px' }}>
-          <div style={{ maxWidth: '1280px', margin: '0 auto' }}>
-            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '16px' }}>
-              <div>
-                <label style={{ display: 'block', fontSize: '14px', fontWeight: '600', color: '#374151', marginBottom: '4px' }}>
-                  Sort by
-                </label>
-                <select
-                  value={sortBy}
-                  onChange={(e) => setSortBy(e.target.value)}
-                  style={{
-                    border: '2px solid #d1d5db',
-                    borderRadius: '6px',
-                    padding: '8px 12px',
-                    fontSize: '14px',
-                    backgroundColor: 'white',
-                    cursor: 'pointer'
-                  }}
-                >
-                  <option value="newest">Newest</option>
-                  <option value="price-low">Price: Low to High</option>
-                  <option value="price-high">Price: High to Low</option>
-                  <option value="rating">Highest Rated</option>
-                </select>
+      {/* Search and Filters */}
+      <div className="bg-white border-b border-gray-200">
+        <div className="max-w-7xl mx-auto p-4">
+          <div className="flex gap-3 items-center flex-wrap">
+            {/* Search */}
+            <div className="relative flex-1 min-w-[200px]">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+              <input
+                type="text"
+                placeholder="Search products..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="w-full pl-10 pr-3 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              />
+            </div>
+
+            {/* Sort */}
+            <select
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value)}
+              className="px-3 py-2.5 border border-gray-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            >
+              <option value="newest">Newest First</option>
+              <option value="price-low">Price: Low to High</option>
+              <option value="price-high">Price: High to Low</option>
+              <option value="rating">Highest Rated</option>
+            </select>
+
+            {/* Filter Toggle */}
+            <button
+              onClick={() => setShowFilters(!showFilters)}
+              className={`flex items-center gap-1.5 px-4 py-2.5 border border-gray-300 rounded-lg cursor-pointer text-sm transition-colors ${
+                showFilters 
+                  ? 'bg-blue-500 text-white border-blue-500' 
+                  : 'bg-white text-gray-700 hover:bg-gray-50'
+              }`}
+            >
+              <Filter className="h-4 w-4" />
+              Filters
+            </button>
+          </div>
+
+          {/* Filter Panel */}
+          {showFilters && (
+            <div className="mt-4 p-4 bg-gray-50 rounded-lg border border-gray-200">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">
+                    Price Range: €{priceRange[0]} - €{priceRange[1]}
+                  </label>
+                  <input
+                    type="range"
+                    min="0"
+                    max="1000"
+                    value={priceRange[1]}
+                    onChange={(e) => setPriceRange([0, parseInt(e.target.value)])}
+                    className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer slider"
+                  />
+                </div>
               </div>
             </div>
-          </div>
+          )}
         </div>
-      )}
+      </div>
 
-      <div style={{ maxWidth: '1280px', margin: '0 auto', padding: '32px 16px' }}>
-        {/* Results Summary */}
-        <div style={{ marginBottom: '24px' }}>
-          <h2 style={{ fontSize: '20px', fontWeight: '600', color: '#111827', margin: 0 }}>
-            {filteredProducts.length} Products Found
-            {searchTerm && (
-              <span style={{ color: '#6b7280', fontWeight: 'normal' }}> for "{searchTerm}"</span>
-            )}
+      {/* Products Grid */}
+      <div className="max-w-7xl mx-auto py-8 px-4">
+        <div className="mb-6">
+          <h2 className="text-xl font-semibold text-gray-900 mb-2">
+            Products ({filteredProducts.length})
           </h2>
+          <p className="text-gray-600">
+            Click on any product to view details, or add to cart for bulk checkout
+          </p>
         </div>
 
-        {/* Products Grid */}
         {filteredProducts.length === 0 ? (
-          <div style={{ textAlign: 'center', paddingTop: '64px', paddingBottom: '64px' }}>
-            <ShoppingCart style={{ height: '48px', width: '48px', margin: '0 auto 16px', color: '#9ca3af' }} />
-            <p style={{ fontSize: '20px', color: '#6b7280', marginBottom: '8px', fontWeight: '500' }}>No products found</p>
-            <p style={{ color: '#9ca3af', fontSize: '16px' }}>
+          <div className="text-center py-16 px-4">
+            <div className="text-5xl mb-4">📦</div>
+            <h3 className="text-lg font-semibold text-gray-900 mb-2">
+              No products found
+            </h3>
+            <p className="text-gray-600">
               {products.length === 0 
                 ? "No products have been added to the store yet." 
                 : "Try adjusting your search or filters."
@@ -354,31 +257,17 @@ const handleOrderSubmit = async (orderResult) => {
             </p>
           </div>
         ) : (
-          <div style={{ 
-            display: 'grid', 
-            gridTemplateColumns: window.innerWidth > 1024 ? 'repeat(4, 1fr)' : window.innerWidth > 768 ? 'repeat(3, 1fr)' : '1fr',
-            gap: '20px' 
-          }}>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
             {filteredProducts.map((product) => (
               <ProductCard 
                 key={product.id} 
                 product={product} 
                 onAddToCart={addToCart}
-                onViewDetails={setSelectedProduct}
               />
             ))}
           </div>
         )}
       </div>
-
-      {/* Product Modal */}
-      {selectedProduct && (
-        <ProductModal
-          product={selectedProduct}
-          onClose={() => setSelectedProduct(null)}
-          onAddToCart={addToCart}
-        />
-      )}
 
       {/* Checkout Form */}
       {showCheckout && (
@@ -393,38 +282,16 @@ const handleOrderSubmit = async (orderResult) => {
 
       {/* Order Success Message */}
       {orderPlaced && (
-        <div style={{
-          position: 'fixed',
-          top: '20px',
-          right: '20px',
-          backgroundColor: '#dcfce7',
-          border: '1px solid #16a34a',
-          borderRadius: '8px',
-          padding: '16px 20px',
-          boxShadow: '0 10px 25px -3px rgba(0, 0, 0, 0.1)',
-          zIndex: 50,
-          maxWidth: '400px'
-        }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <div style={{ 
-              width: '20px', 
-              height: '20px', 
-              backgroundColor: '#16a34a', 
-              borderRadius: '50%', 
-              display: 'flex', 
-              alignItems: 'center', 
-              justifyContent: 'center',
-              color: 'white',
-              fontSize: '12px',
-              fontWeight: 'bold'
-            }}>
+        <div className="fixed top-5 right-5 bg-green-50 border border-green-500 rounded-lg p-4 shadow-xl z-50 max-w-sm">
+          <div className="flex items-center gap-2">
+            <div className="w-5 h-5 bg-green-500 rounded-full flex items-center justify-center text-white text-xs font-bold">
               ✓
             </div>
             <div>
-              <h4 style={{ fontSize: '16px', fontWeight: '600', color: '#166534', margin: 0, marginBottom: '4px' }}>
+              <h4 className="text-base font-semibold text-green-800 mb-1">
                 Order Placed Successfully!
               </h4>
-              <p style={{ fontSize: '14px', color: '#16a34a', margin: 0 }}>
+              <p className="text-sm text-green-600">
                 We'll contact you within 24 hours with payment details.
               </p>
             </div>
@@ -432,64 +299,29 @@ const handleOrderSubmit = async (orderResult) => {
         </div>
       )}
 
-      {/* Cart Summary */}
+      {/* Floating Cart Summary */}
       {cart.length > 0 && (
-        <div style={{
-          position: 'fixed',
-          bottom: '20px',
-          right: '20px',
-          backgroundColor: 'white',
-          borderRadius: '12px',
-          boxShadow: '0 10px 25px -3px rgba(0, 0, 0, 0.1)',
-          border: '1px solid #e5e7eb',
-          padding: '20px',
-          zIndex: 40,
-          minWidth: '300px'
-        }}>
-          <h3 style={{ fontSize: '18px', fontWeight: '600', color: '#111827', marginBottom: '16px', margin: 0 }}>
+        <div className="fixed bottom-5 right-5 bg-white rounded-xl shadow-xl border border-gray-200 p-5 z-40 min-w-[300px]">
+          <h3 className="text-lg font-semibold text-gray-900 mb-4">
             Cart ({getCartItemCount()} items)
           </h3>
-          <div style={{ maxHeight: '150px', overflowY: 'auto', marginBottom: '16px' }}>
+          <div className="max-h-36 overflow-y-auto mb-4">
             {cart.map((item) => (
-              <div key={item.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '14px', marginBottom: '12px' }}>
-                <span style={{ flex: 1, marginRight: '12px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              <div key={item.id} className="flex items-center justify-between text-sm mb-3">
+                <span className="flex-1 mr-3 overflow-hidden text-ellipsis whitespace-nowrap">
                   {item.title}
                 </span>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <div className="flex items-center gap-2">
                   <button
                     onClick={() => updateCartQuantity(item.id, item.quantity - 1)}
-                    style={{
-                      width: '24px',
-                      height: '24px',
-                      borderRadius: '50%',
-                      backgroundColor: '#f3f4f6',
-                      border: 'none',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      cursor: 'pointer',
-                      fontSize: '14px',
-                      fontWeight: 'bold'
-                    }}
+                    className="w-6 h-6 rounded-full bg-gray-100 border-none flex items-center justify-center cursor-pointer text-sm font-bold hover:bg-gray-200 transition-colors"
                   >
                     -
                   </button>
-                  <span style={{ minWidth: '20px', textAlign: 'center', fontWeight: '600' }}>{item.quantity}</span>
+                  <span className="min-w-[20px] text-center font-semibold">{item.quantity}</span>
                   <button
                     onClick={() => updateCartQuantity(item.id, item.quantity + 1)}
-                    style={{
-                      width: '24px',
-                      height: '24px',
-                      borderRadius: '50%',
-                      backgroundColor: '#f3f4f6',
-                      border: 'none',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      cursor: 'pointer',
-                      fontSize: '14px',
-                      fontWeight: 'bold'
-                    }}
+                    className="w-6 h-6 rounded-full bg-gray-100 border-none flex items-center justify-center cursor-pointer text-sm font-bold hover:bg-gray-200 transition-colors"
                   >
                     +
                   </button>
@@ -497,27 +329,16 @@ const handleOrderSubmit = async (orderResult) => {
               </div>
             ))}
           </div>
-          <div style={{ borderTop: '1px solid #e5e7eb', paddingTop: '16px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '18px', fontWeight: '700', marginBottom: '16px' }}>
-              <span>Total: €{getCartTotal().toFixed(2)}</span>
+          <div className="border-t border-gray-200 pt-4">
+            <div className="flex justify-between items-center mb-4">
+              <span className="text-lg font-bold text-gray-900">Total:</span>
+              <span className="text-lg font-bold text-emerald-600">€{getCartTotal().toFixed(2)}</span>
             </div>
-            <button 
+            <button
               onClick={handleCheckout}
-              style={{
-                width: '100%',
-                backgroundColor: '#059669',
-                color: 'white',
-                padding: '12px',
-                borderRadius: '8px',
-                border: 'none',
-                fontSize: '16px',
-                fontWeight: '600',
-                cursor: 'pointer',
-                transition: 'all 0.2s ease'
-              }}
-              onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#047857'}
-              onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#059669'}
+              className="w-full py-3 px-6 bg-blue-500 text-white border-none rounded-lg text-base font-semibold cursor-pointer flex items-center justify-center gap-2 hover:bg-blue-600 transition-colors"
             >
+              <ShoppingCart className="h-4 w-4" />
               Checkout
             </button>
           </div>
