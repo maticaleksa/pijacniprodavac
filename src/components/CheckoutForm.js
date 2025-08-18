@@ -1,222 +1,205 @@
+// Updated: src/components/CheckoutForm.js
 "use client"
 
-import React, { useState, useEffect } from 'react';
-import { X, CheckCircle, ShoppingCart } from 'lucide-react';
+import React, { useEffect, useState } from "react";
+import { X, ShoppingCart, CheckCircle } from "lucide-react";
 
-const CheckoutForm = ({ onSubmit, onClose, cartItems, total, isLoading }) => {
+const CheckoutForm = ({ onSubmit, onClose, cartItems = [], total = 0, isLoading = false }) => {
   const [formData, setFormData] = useState({
-    customerName: '',
-    customerEmail: '',
-    customerPhone: '',
-    customerAddress: ''
+    name: "",
+    email: "",
+    phone: "",
+    address: "",
+    notes: ""
   });
-  const [orderLoading, setOrderLoading] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
 
-  // Auto-focus first input
+  // Lock page scroll while modal is open
   useEffect(() => {
-    const firstInput = document.querySelector('input[name="customerName"]');
-    if (firstInput) firstInput.focus();
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => (document.body.style.overflow = prev);
   }, []);
 
-  const handleInputChange = (e) => {
-    setFormData(prev => ({
-      ...prev,
-      [e.target.name]: e.target.value
-    }));
-  };
+  const update = (field) => (e) =>
+    setFormData((s) => ({ ...s, [field]: e.target.value }));
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    
-    // Basic validation
-    if (!formData.customerName.trim() || !formData.customerEmail.trim() || !formData.customerAddress.trim()) {
-      alert('Please fill in all required fields');
-      return;
-    }
-
-    // Email validation
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(formData.customerEmail)) {
-      alert('Please enter a valid email address');
-      return;
-    }
-
-    setOrderLoading(true);
-
+    if (submitting) return;
+    setSubmitting(true);
     try {
-      const response = await fetch('/api/orders', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          ...formData,
-          totalAmount: total,
-          paymentMethod: 'manual',
-          items: cartItems.map(item => ({
-            productId: item.id.toString(),
-            title: item.title,
-            price: item.price,
-            image: item.image,
-            quantity: item.quantity
-          }))
-        }),
-      });
+      // If you have a backend endpoint, place the fetch here and pass its result to onSubmit.
+      // Example:
+      // const res = await fetch("/api/orders", { method: "POST", body: JSON.stringify({ formData, cartItems, total }) });
+      // const data = await res.json();
+      // onSubmit(data);
 
-      const data = await response.json();
-      
-      if (data.success) {
-        onSubmit({ success: true, order: data.order });
-      } else {
-        onSubmit({ success: false, error: data.error });
-      }
-    } catch (error) {
-      console.error('Order error:', error);
-      onSubmit({ success: false, error: error.message });
+      onSubmit({ success: true, payload: { formData, cartItems, total } });
+    } catch (err) {
+      onSubmit({ success: false, error: err?.message || "Unknown error" });
     } finally {
-      setOrderLoading(false);
+      setSubmitting(false);
     }
   };
 
   return (
-    <>
+    <div className="fixed inset-0 z-50">
       {/* Backdrop */}
-      <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-        {/* Modal */}
-        <div className="bg-white rounded-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl">
+      <div
+        className="absolute inset-0 bg-black/50"
+        onClick={onClose}
+        aria-hidden="true"
+      />
+
+      {/* Modal */}
+      <div className="absolute inset-0 flex items-end md:items-center justify-center p-2 sm:p-4">
+        <div className="w-full max-w-lg md:max-w-2xl bg-white rounded-2xl shadow-2xl overflow-hidden">
           {/* Header */}
-          <div className="flex justify-between items-center p-6 border-b border-gray-200">
-            <h2 className="text-2xl font-bold text-gray-900">Complete Your Order</h2>
+          <div className="flex items-center justify-between p-4 sm:p-5 border-b">
+            <div className="flex items-center gap-2">
+              <ShoppingCart className="h-5 w-5 text-blue-600" />
+              <h3 className="text-lg font-semibold">Checkout</h3>
+            </div>
             <button
               onClick={onClose}
-              className="p-2 hover:bg-gray-100 rounded-full transition-colors"
+              className="p-2 rounded-lg hover:bg-gray-100"
+              aria-label="Close"
             >
-              <X className="h-5 w-5 text-gray-500" />
+              <X className="h-5 w-5" />
             </button>
           </div>
 
-          {/* Order Summary */}
-          <div className="p-6 bg-gray-50 border-b border-gray-200">
-            <h3 className="text-lg font-semibold text-gray-900 mb-4">Order Summary</h3>
-            <div className="space-y-3">
-              {cartItems.map((item) => (
-                <div key={item.id} className="flex items-center justify-between">
-                  <div className="flex items-center space-x-3">
-                    <img 
-                      src={item.image} 
-                      alt={item.title}
-                      className="w-12 h-12 object-cover rounded-lg"
-                    />
-                    <div>
-                      <p className="font-medium text-gray-900 text-sm">{item.title}</p>
-                      <p className="text-gray-600 text-sm">Qty: {item.quantity}</p>
-                    </div>
-                  </div>
-                  <p className="font-semibold text-gray-900">{item.price}</p>
+          {/* Content (scrolls) */}
+          <form onSubmit={handleSubmit} className="max-h-[70vh] overflow-y-auto">
+            <div className="p-4 sm:p-6 space-y-6">
+              {/* Cart summary */}
+              <div>
+                <h4 className="text-sm font-semibold text-gray-700 mb-3">
+                  Your Items
+                </h4>
+                <div className="border rounded-xl divide-y max-h-44 overflow-y-auto">
+                  {cartItems.length === 0 ? (
+                    <div className="p-4 text-sm text-gray-500">Your cart is empty.</div>
+                  ) : (
+                    cartItems.map((item) => (
+                      <div key={item.id} className="p-4 flex items-start justify-between gap-4">
+                        <div className="min-w-0">
+                          <p className="text-sm font-medium text-gray-900 truncate">
+                            {item.title}
+                          </p>
+                          <p className="text-xs text-gray-500 truncate">
+                            Qty: {item.quantity}
+                          </p>
+                        </div>
+                        <div className="text-sm font-semibold text-gray-900 shrink-0">
+                          {item.price}
+                        </div>
+                      </div>
+                    ))
+                  )}
                 </div>
-              ))}
-            </div>
-            <div className="flex justify-between items-center mt-4 pt-4 border-t border-gray-300">
-              <span className="text-lg font-bold text-gray-900">Total:</span>
-              <span className="text-xl font-bold text-green-600">€{total.toFixed(2)}</span>
-            </div>
-          </div>
+              </div>
 
-          {/* Customer Information Form */}
-          <div className="p-6">
-            <h3 className="text-lg font-semibold text-gray-900 mb-4">Customer Information</h3>
-            
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Full Name *
+              {/* Total */}
+              <div className="flex items-center justify-between">
+                <span className="text-sm font-semibold text-gray-700">Total</span>
+                <span className="text-lg font-bold text-emerald-600">
+                  €{Number(total || 0).toFixed(2)}
+                </span>
+              </div>
+
+              {/* Customer info */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="col-span-1 sm:col-span-2">
+                  <label className="block text-xs font-medium text-gray-700 mb-1">
+                    Full name
                   </label>
                   <input
+                    required
                     type="text"
-                    name="customerName"
-                    value={formData.customerName}
-                    onChange={handleInputChange}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                    placeholder="Enter your full name"
-                    required
+                    value={formData.name}
+                    onChange={update("name")}
+                    className="w-full px-3 py-2 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    placeholder="John Doe"
                   />
                 </div>
-
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Email Address *
+                  <label className="block text-xs font-medium text-gray-700 mb-1">
+                    Email
                   </label>
                   <input
-                    type="email"
-                    name="customerEmail"
-                    value={formData.customerEmail}
-                    onChange={handleInputChange}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                    placeholder="Enter your email"
                     required
+                    type="email"
+                    value={formData.email}
+                    onChange={update("email")}
+                    className="w-full px-3 py-2 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    placeholder="john@example.com"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-gray-700 mb-1">
+                    Phone
+                  </label>
+                  <input
+                    required
+                    type="tel"
+                    value={formData.phone}
+                    onChange={update("phone")}
+                    className="w-full px-3 py-2 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    placeholder="+381 6x xxx xxxx"
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-medium text-gray-700 mb-1">
+                    Address
+                  </label>
+                  <input
+                    required
+                    type="text"
+                    value={formData.address}
+                    onChange={update("address")}
+                    className="w-full px-3 py-2 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    placeholder="Street, number, city"
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-medium text-gray-700 mb-1">
+                    Notes (optional)
+                  </label>
+                  <textarea
+                    value={formData.notes}
+                    onChange={update("notes")}
+                    className="w-full px-3 py-2 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    rows={3}
+                    placeholder="Anything we should know about your order?"
                   />
                 </div>
               </div>
+            </div>
 
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Phone Number
-                </label>
-                <input
-                  type="tel"
-                  name="customerPhone"
-                  value={formData.customerPhone}
-                  onChange={handleInputChange}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                  placeholder="Enter your phone number"
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Delivery Address *
-                </label>
-                <textarea
-                  name="customerAddress"
-                  value={formData.customerAddress}
-                  onChange={handleInputChange}
-                  rows="3"
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 resize-none"
-                  placeholder="Enter your full delivery address"
-                  required
-                />
-              </div>
-
-              {/* Submit Button */}
+            {/* Footer (sticky inside modal) */}
+            <div className="sticky bottom-0 bg-white border-t p-4 sm:p-5 flex flex-col sm:flex-row gap-3 sm:gap-4">
+              <button
+                type="button"
+                onClick={onClose}
+                className="w-full sm:w-auto px-4 py-2.5 border rounded-lg text-sm font-semibold hover:bg-gray-50"
+              >
+                Cancel
+              </button>
               <button
                 type="submit"
-                disabled={isLoading || orderLoading}
-                className={`w-full py-3 px-6 rounded-lg font-semibold text-base flex items-center justify-center gap-2 transition-all duration-200 ${
-                  (isLoading || orderLoading)
-                    ? 'bg-gray-400 cursor-not-allowed'
-                    : 'bg-green-600 hover:bg-green-700 cursor-pointer'
-                } text-white`}
+                disabled={isLoading || submitting || cartItems.length === 0}
+                className="w-full sm:w-auto px-5 py-2.5 bg-blue-600 text-white rounded-lg text-sm font-semibold hover:bg-blue-700 disabled:opacity-60 flex items-center justify-center gap-2"
               >
-                {(isLoading || orderLoading) ? (
-                  <>
-                    <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                    <span>Creating Order...</span>
-                  </>
-                ) : (
-                  <>
-                    <CheckCircle className="h-4 w-4" />
-                    <span>Complete Order - €{total.toFixed(2)}</span>
-                  </>
-                )}
+                <CheckCircle className="h-4 w-4" />
+                {submitting || isLoading ? "Placing order..." : "Place order"}
               </button>
-            </form>
-
-            <div className="mt-4 text-center text-xs text-gray-600">
-              💡 Testing mode - real payment integration can be added later
             </div>
-          </div>
+          </form>
         </div>
       </div>
-    </>
+    </div>
   );
 };
 

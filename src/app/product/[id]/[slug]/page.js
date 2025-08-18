@@ -1,9 +1,9 @@
-// src/app/product/[id]/[[...slug]]/page.js
+// Updated: src/app/product/[id]/[[...slug]]/page.js
 "use client"
 
 import React, { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { ShoppingCart, Star, ExternalLink, ArrowLeft, Share2, Heart, Truck, Shield, RotateCcw } from 'lucide-react';
+import { ShoppingCart, Star, ExternalLink, ArrowLeft, Share2, Truck, Shield, RotateCcw } from 'lucide-react';
 import ImageWithFallback from '../../../../components/ImageWithFallback';
 
 export default function ProductPage() {
@@ -28,75 +28,65 @@ export default function ProductPage() {
       
       if (data.success) {
         setProduct(data.product);
-        
-        // Create proper SEO URL slug
+
         const properSlug = data.product.title
           .toLowerCase()
           .replace(/[^a-z0-9\s-]/g, '')
           .replace(/\s+/g, '-')
           .replace(/-+/g, '-')
-          .trim('-')
-          .substring(0, 60); // Limit slug length
+          .replace(/^-+|-+$/g, '')
+          .substring(0, 60);
 
-        // Check if current URL has the proper slug
         const currentSlug = params.slug?.[0];
         const properUrl = `/product/${id}/${properSlug}`;
-        
-        // Redirect to proper SEO URL if needed (but don't create redirect loop)
+
         if (currentSlug && currentSlug !== properSlug) {
           router.replace(properUrl);
           return;
         } else if (!currentSlug) {
-          // Add slug to URL for SEO
           router.replace(properUrl);
           return;
         }
         
-        // Update page title and meta for SEO
         document.title = `${data.product.title} - ${data.product.price} | DropShip Store`;
         
-        // Update meta description
         const metaDescription = document.querySelector('meta[name="description"]');
+        const descContent = `Buy ${data.product.title} for ${data.product.price}. ${data.product.description.substring(0, 140)}... Free shipping available.`;
         if (metaDescription) {
-          metaDescription.setAttribute('content', 
-            `Buy ${data.product.title} for ${data.product.price}. ${data.product.description.substring(0, 140)}... Free shipping available.`
-          );
+          metaDescription.setAttribute('content', descContent);
         } else {
-          // Create meta description if it doesn't exist
           const meta = document.createElement('meta');
           meta.name = 'description';
-          meta.content = `Buy ${data.product.title} for ${data.product.price}. ${data.product.description.substring(0, 140)}... Free shipping available.`;
+          meta.content = descContent;
           document.head.appendChild(meta);
         }
 
-        // Add Open Graph tags for social sharing
+        const imgSrc = data.product.imageUrl || data.product.image || '';
         updateMetaTag('property', 'og:title', `${data.product.title} - ${data.product.price}`);
         updateMetaTag('property', 'og:description', data.product.description.substring(0, 160));
-        updateMetaTag('property', 'og:image', data.product.image);
+        updateMetaTag('property', 'og:image', imgSrc);
         updateMetaTag('property', 'og:url', window.location.href);
         updateMetaTag('property', 'og:type', 'product');
 
-        // Add Twitter Card tags
         updateMetaTag('name', 'twitter:card', 'summary_large_image');
         updateMetaTag('name', 'twitter:title', `${data.product.title} - ${data.product.price}`);
         updateMetaTag('name', 'twitter:description', data.product.description.substring(0, 160));
-        updateMetaTag('name', 'twitter:image', data.product.image);
+        updateMetaTag('name', 'twitter:image', imgSrc);
 
-        // Add structured data for SEO
         const structuredData = {
           "@context": "https://schema.org/",
           "@type": "Product",
           "name": data.product.title,
-          "image": [data.product.image],
+          "image": [imgSrc],
           "description": data.product.description,
-          "sku": data.product.productId,
+          "sku": data.product.productId || data.product.id,
           "brand": {
             "@type": "Brand",
             "name": data.product.seller || "DropShip Store"
           },
           "offers": {
             "@type": "Offer",
-            "price": data.product.price.replace(/[^\d.]/g, ''),
+            "price": String(data.product.price).replace(/[^\d.]/g, ''),
             "priceCurrency": "EUR",
             "availability": "https://schema.org/InStock",
             "url": window.location.href,
@@ -114,7 +104,6 @@ export default function ProductPage() {
           }
         };
 
-        // Add structured data to head
         let existingScript = document.getElementById('product-structured-data');
         if (existingScript) {
           existingScript.remove();
@@ -130,7 +119,6 @@ export default function ProductPage() {
         router.push('/404');
       }
     } catch (error) {
-      console.error('Failed to fetch product:', error);
       router.push('/404');
     } finally {
       setLoading(false);
@@ -150,41 +138,29 @@ export default function ProductPage() {
   };
 
   const addToCart = () => {
-    // Get existing cart
     const existingCart = JSON.parse(localStorage.getItem('customer_cart') || '[]');
-    
-    // Check if product already in cart
     const existingItem = existingCart.find(item => item.id === product.id);
     
     let updatedCart;
     if (existingItem) {
-      // Update quantity
       updatedCart = existingCart.map(item => 
         item.id === product.id 
           ? { ...item, quantity: item.quantity + quantity }
           : item
       );
     } else {
-      // Add new item
       updatedCart = [...existingCart, { ...product, quantity }];
     }
     
-    // Save to localStorage
     localStorage.setItem('customer_cart', JSON.stringify(updatedCart));
-    
-    // Show success feedback
     setAddedToCart(true);
     setTimeout(() => setAddedToCart(false), 2000);
-    
-    console.log('Added to cart:', { ...product, quantity });
   };
 
   const handleBuyNow = () => {
-    if (product.url) {
-      console.log('🚀 Opening AliExpress URL:', product.url);
-      window.open(product.url, '_blank', 'noopener,noreferrer');
+    if (product?.id) {
+      window.open(`/r/${product.id}`, '_blank', 'noopener,noreferrer');
     } else {
-      console.error('❌ No product URL available');
       alert('Product URL not available. Please contact support.');
     }
   };
@@ -192,15 +168,14 @@ export default function ProductPage() {
   const shareProduct = async () => {
     const shareData = {
       title: product.title,
-      text: `Check out this amazing product: ${product.title} for ${product.price}`,
+      text: `Check out this product: ${product.title} for ${product.price}`,
       url: window.location.href,
     };
 
     if (navigator.share && navigator.canShare && navigator.canShare(shareData)) {
       try {
         await navigator.share(shareData);
-      } catch (error) {
-        console.log('Error sharing:', error);
+      } catch {
         copyToClipboard();
       }
     } else {
@@ -215,10 +190,8 @@ export default function ProductPage() {
 
   const calculateDiscount = () => {
     if (!product.originalPrice) return null;
-    
-    const original = parseFloat(product.originalPrice.replace(/[^\d.]/g, ''));
-    const current = parseFloat(product.price.replace(/[^\d.]/g, ''));
-    
+    const original = parseFloat(String(product.originalPrice).replace(/[^\d.]/g, ''));
+    const current = parseFloat(String(product.price).replace(/[^\d.]/g, ''));
     if (original && current && original > current) {
       const discount = Math.round(((original - current) / original) * 100);
       return discount;
@@ -285,10 +258,10 @@ export default function ProductPage() {
   }
 
   const discount = calculateDiscount();
+  const mainImage = product.imageUrl || product.image;
 
   return (
     <div style={{ minHeight: '100vh', backgroundColor: '#f8fafc' }}>
-      {/* Navigation Header */}
       <div style={{
         backgroundColor: 'white',
         borderBottom: '1px solid #e5e7eb',
@@ -366,7 +339,6 @@ export default function ProductPage() {
         </div>
       </div>
 
-      {/* Product Content */}
       <div style={{
         maxWidth: '1200px',
         margin: '0 auto',
@@ -374,18 +346,17 @@ export default function ProductPage() {
       }}>
         <div style={{
           display: 'grid',
-          gridTemplateColumns: window.innerWidth > 768 ? '1fr 1fr' : '1fr',
+          gridTemplateColumns: typeof window !== 'undefined' && window.innerWidth > 768 ? '1fr 1fr' : '1fr',
           gap: '48px',
           backgroundColor: 'white',
           borderRadius: '12px',
           padding: '32px',
           boxShadow: '0 4px 6px rgba(0, 0, 0, 0.05)'
         }}>
-          {/* Product Images */}
           <div>
             <div style={{ position: 'relative' }}>
               <ImageWithFallback
-                src={product.image}
+                src={mainImage}
                 alt={product.title}
                 containerStyle={{
                   width: '100%',
@@ -395,8 +366,6 @@ export default function ProductPage() {
                   marginBottom: '16px'
                 }}
               />
-              
-              {/* Discount Badge */}
               {discount && (
                 <div style={{
                   position: 'absolute',
@@ -413,8 +382,6 @@ export default function ProductPage() {
                 </div>
               )}
             </div>
-            
-            {/* Image Gallery Placeholder */}
             <div style={{
               display: 'flex',
               gap: '12px',
@@ -429,7 +396,7 @@ export default function ProductPage() {
                     height: '60px',
                     backgroundColor: '#f3f4f6',
                     borderRadius: '8px',
-                    backgroundImage: `url(${product.image})`,
+                    backgroundImage: `url(${mainImage})`,
                     backgroundSize: 'cover',
                     backgroundPosition: 'center',
                     opacity: i === selectedImageIndex ? 1 : 0.6,
@@ -442,7 +409,6 @@ export default function ProductPage() {
             </div>
           </div>
 
-          {/* Product Details */}
           <div>
             <h1 style={{
               fontSize: '28px',
@@ -454,7 +420,6 @@ export default function ProductPage() {
               {product.title}
             </h1>
 
-            {/* Rating */}
             <div style={{
               display: 'flex',
               alignItems: 'center',
@@ -479,10 +444,7 @@ export default function ProductPage() {
               </span>
             </div>
 
-            {/* Price */}
-            <div style={{
-              marginBottom: '32px'
-            }}>
+            <div style={{ marginBottom: '32px' }}>
               <div style={{
                 display: 'flex',
                 alignItems: 'center',
@@ -507,7 +469,6 @@ export default function ProductPage() {
                 )}
               </div>
               
-              {/* Features */}
               <div style={{
                 display: 'flex',
                 gap: '16px',
@@ -530,10 +491,7 @@ export default function ProductPage() {
               </div>
             </div>
 
-            {/* Quantity Selector */}
-            <div style={{
-              marginBottom: '32px'
-            }}>
+            <div style={{ marginBottom: '32px' }}>
               <label style={{
                 fontSize: '16px',
                 fontWeight: '600',
@@ -543,11 +501,7 @@ export default function ProductPage() {
               }}>
                 Quantity:
               </label>
-              <div style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '12px'
-              }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                 <button
                   onClick={() => setQuantity(Math.max(1, quantity - 1))}
                   style={{
@@ -601,14 +555,12 @@ export default function ProductPage() {
               </div>
             </div>
 
-            {/* Action Buttons */}
             <div style={{
               display: 'flex',
               flexDirection: 'column',
               gap: '16px',
               marginBottom: '32px'
             }}>
-              {/* Buy Now Button */}
               <button
                 onClick={handleBuyNow}
                 style={{
@@ -637,10 +589,9 @@ export default function ProductPage() {
                 }}
               >
                 <ExternalLink style={{ height: '20px', width: '20px' }} />
-                Buy Now on AliExpress
+                Buy Now
               </button>
 
-              {/* Add to Cart Button */}
               <button
                 onClick={addToCart}
                 style={{
@@ -673,11 +624,10 @@ export default function ProductPage() {
                 }}
               >
                 <ShoppingCart style={{ height: '20px', width: '20px' }} />
-                {addedToCart ? 'Added to Cart! ✓' : 'Add to Cart'}
+                {addedToCart ? 'Added to Cart!' : 'Add to Cart'}
               </button>
             </div>
 
-            {/* Product Info */}
             <div style={{
               backgroundColor: '#f9fafb',
               padding: '20px',
@@ -698,16 +648,15 @@ export default function ProductPage() {
                 gap: '8px',
                 fontSize: '14px'
               }}>
-                <div><strong>Seller:</strong> {product.seller || 'AliExpress Seller'}</div>
+                <div><strong>Seller:</strong> {product.seller || 'DropShip Store'}</div>
                 <div><strong>Shipping:</strong> {product.shipping || 'Free shipping'}</div>
                 <div><strong>Rating:</strong> {product.rating}/5</div>
                 <div><strong>Reviews:</strong> {product.reviews}</div>
-                <div><strong>SKU:</strong> {product.productId}</div>
+                <div><strong>SKU:</strong> {product.productId || product.id}</div>
                 <div><strong>Stock:</strong> <span style={{ color: '#059669' }}>In Stock</span></div>
               </div>
             </div>
 
-            {/* Description */}
             <div>
               <h3 style={{
                 fontSize: '18px',
@@ -727,7 +676,6 @@ export default function ProductPage() {
               </p>
             </div>
 
-            {/* Trust Signals */}
             <div style={{
               marginTop: '24px',
               padding: '16px',
@@ -748,7 +696,7 @@ export default function ProductPage() {
                   color: '#065f46',
                   margin: 0
                 }}>
-                  Safe & Secure Shopping
+                  Safe and Secure Shopping
                 </h4>
               </div>
               <ul style={{
@@ -757,10 +705,10 @@ export default function ProductPage() {
                 margin: 0,
                 paddingLeft: '20px'
               }}>
-                <li>✓ Secure payment processing</li>
-                <li>✓ Buyer protection guarantee</li>
-                <li>✓ Fast and reliable shipping</li>
-                <li>✓ 24/7 customer support</li>
+                <li>Secure payment processing</li>
+                <li>Buyer protection guarantee</li>
+                <li>Fast and reliable shipping</li>
+                <li>24/7 customer support</li>
               </ul>
             </div>
           </div>
