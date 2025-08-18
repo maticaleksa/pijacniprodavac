@@ -1,10 +1,11 @@
 "use client"
 
 import React, { useState, useEffect } from 'react';
-import { ShoppingCart, Plus, Edit2, Trash2, ExternalLink, Package, AlertCircle, CheckCircle } from 'lucide-react';
+import { ShoppingCart, Plus, Edit2, Trash2, ExternalLink, Package, AlertCircle, CheckCircle, Tag } from 'lucide-react';
 
 const DropshippingAdmin = () => {
   const [products, setProducts] = useState([]);
+  const [categories, setCategories] = useState([]);
   const [urlInput, setUrlInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [previewProduct, setPreviewProduct] = useState(null);
@@ -12,24 +13,41 @@ const DropshippingAdmin = () => {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
 
-  // Load products from database on component mount
+  // Load products and categories from database on component mount
   useEffect(() => {
     fetchProducts();
+    fetchCategories();
   }, []);
 
   const fetchProducts = async () => {
     try {
-      const response = await fetch('/api/products');
+      const response = await fetch('/api/products?includeCategories=true');
       const data = await response.json();
       
       if (data.success) {
         setProducts(data.products);
+        if (data.categories) {
+          setCategories(data.categories);
+        }
       } else {
         setError('Failed to load products from database');
       }
     } catch (err) {
       console.error('Error fetching products:', err);
       setError('Failed to load products');
+    }
+  };
+
+  const fetchCategories = async () => {
+    try {
+      const response = await fetch('/api/products?includeCategories=true&limit=1');
+      const data = await response.json();
+      
+      if (data.success && data.categories) {
+        setCategories(data.categories);
+      }
+    } catch (err) {
+      console.error('Error fetching categories:', err);
     }
   };
 
@@ -79,9 +97,15 @@ const DropshippingAdmin = () => {
         setEditableProduct({
           ...data.product,
           image: data.product.image || '',
-          description: data.product.description || ''
+          description: data.product.description || '',
+          // Add category fields
+          categoryKey: '',
+          subcategoryName: '',
+          tags: [],
+          brand: '',
+          stock: 0
         });
-        setSuccess('Product scraped successfully! You can edit the details below.');
+        setSuccess('Product scraped successfully! You can edit the details and assign a category below.');
       } else {
         throw new Error('Invalid response from scraper');
       }
@@ -100,19 +124,37 @@ const DropshippingAdmin = () => {
       return;
     }
 
-    // Map frontend fields to API field names (camelCase -> snake_case)
+    if (!editableProduct.productId) {
+      setError('Product ID is missing. Please re-scrape the product.');
+      return;
+    }
+
+    // Map frontend fields to API expectations (camelCase)
     const productToSave = {
       title: editableProduct.title,
       price: editableProduct.price,
-      original_price: editableProduct.originalPrice || null,
+      originalPrice: editableProduct.originalPrice || null,
       image: editableProduct.image?.trim() || 'https://images.unsplash.com/photo-1586864387967-d02ef85d93e8?w=400&h=400&fit=crop',
       description: editableProduct.description?.trim() || 'Product description will be updated soon.',
-      product_id: editableProduct.productId,
+      productId: editableProduct.productId, // Fixed: using camelCase
+      url: editableProduct.url,
+      
+      // Category assignment
+      categoryKey: editableProduct.categoryKey || null,
+      subcategoryName: editableProduct.subcategoryName || null,
+      
+      // Additional fields for new schema
+      tags: editableProduct.tags || [],
+      brand: editableProduct.brand || null,
+      stock: editableProduct.stock || 0,
+      isFeatured: editableProduct.isFeatured || false,
+      
+      // Original fields
       seller: editableProduct.seller,
       shipping: editableProduct.shipping,
       rating: editableProduct.rating,
       reviews: editableProduct.reviews,
-      url: editableProduct.url
+      scrapedAt: new Date().toISOString()
     };
 
     try {
@@ -128,11 +170,10 @@ const DropshippingAdmin = () => {
 
       console.log('🔄 Save response status:', response.status);
       
-      // Check if we got a response
       if (!response.ok) {
-        const errorText = await response.text();
-        console.error('🔄 Save response error:', errorText);
-        throw new Error(`HTTP ${response.status}: ${errorText || 'Unknown error'}`);
+        const errorData = await response.json();
+        console.error('🔄 Save response error:', errorData);
+        throw new Error(errorData.error || `HTTP ${response.status}: Unknown error`);
       }
 
       const data = await response.json();
@@ -157,7 +198,6 @@ const DropshippingAdmin = () => {
   const handleDeleteProduct = async (productId) => {
     if (confirm('Are you sure you want to delete this product?')) {
       try {
-        // Your API uses query parameters instead of path parameters
         const response = await fetch(`/api/products?id=${productId}`, {
           method: 'DELETE',
         });
@@ -166,7 +206,7 @@ const DropshippingAdmin = () => {
 
         if (data.success) {
           setSuccess('Product deleted successfully');
-          fetchProducts(); // Refresh the products list
+          fetchProducts();
         } else {
           setError('Failed to delete product');
         }
@@ -178,8 +218,13 @@ const DropshippingAdmin = () => {
   };
 
   const handleEditProduct = (productId) => {
-    // For now, just show alert - edit functionality can be added later
     setError('Edit functionality coming soon in Phase 3!');
+  };
+
+  // Get subcategories for selected category
+  const getSubcategories = (categoryKey) => {
+    const category = categories.find(cat => cat.key === categoryKey);
+    return category ? category.subcategories : [];
   };
 
   return (
@@ -192,12 +237,18 @@ const DropshippingAdmin = () => {
               <Package className="h-8 w-8 text-blue-600" />
               <h1 className="text-2xl font-bold text-gray-900">DropShip Admin</h1>
               <span className="bg-blue-100 text-blue-800 text-xs font-medium px-2.5 py-0.5 rounded">
-                Phase 2 - Live Scraping
+                Phase 2 - Live Scraping + Categories
               </span>
             </div>
-            <div className="flex items-center space-x-2 text-sm text-gray-600">
-              <ShoppingCart className="h-4 w-4" />
-              <span>{products.length} Products</span>
+            <div className="flex items-center space-x-4 text-sm text-gray-600">
+              <div className="flex items-center space-x-2">
+                <ShoppingCart className="h-4 w-4" />
+                <span>{products.length} Products</span>
+              </div>
+              <div className="flex items-center space-x-2">
+                <Tag className="h-4 w-4" />
+                <span>{categories.length} Categories</span>
+              </div>
             </div>
           </div>
         </div>
@@ -334,6 +385,50 @@ const DropshippingAdmin = () => {
                   />
                 </div>
 
+                {/* Category Selection */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-1.5">
+                      Category
+                    </label>
+                    <select
+                      value={editableProduct.categoryKey || ''}
+                      onChange={(e) => setEditableProduct({
+                        ...editableProduct, 
+                        categoryKey: e.target.value,
+                        subcategoryName: '' // Reset subcategory when category changes
+                      })}
+                      className="w-full px-3 py-2.5 border-2 border-gray-300 rounded-md text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    >
+                      <option value="">Select category...</option>
+                      {categories.map((category) => (
+                        <option key={category.key} value={category.key}>
+                          {category.icon} {category.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-1.5">
+                      Subcategory
+                    </label>
+                    <select
+                      value={editableProduct.subcategoryName || ''}
+                      onChange={(e) => setEditableProduct({...editableProduct, subcategoryName: e.target.value})}
+                      className="w-full px-3 py-2.5 border-2 border-gray-300 rounded-md text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                      disabled={!editableProduct.categoryKey}
+                    >
+                      <option value="">Select subcategory...</option>
+                      {getSubcategories(editableProduct.categoryKey).map((subcategory) => (
+                        <option key={subcategory.name} value={subcategory.name}>
+                          {subcategory.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
                 <div>
                   <label className="block text-sm font-semibold text-gray-700 mb-1.5">
                     Image URL
@@ -350,7 +445,7 @@ const DropshippingAdmin = () => {
                   </p>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div>
                     <label className="block text-sm font-semibold text-gray-700 mb-1.5">
                       Sale Price *
@@ -366,7 +461,7 @@ const DropshippingAdmin = () => {
 
                   <div>
                     <label className="block text-sm font-semibold text-gray-700 mb-1.5">
-                      Original Price (optional)
+                      Original Price
                     </label>
                     <input
                       type="text"
@@ -375,6 +470,51 @@ const DropshippingAdmin = () => {
                       className="w-full px-3 py-2.5 border-2 border-gray-300 rounded-md text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                       placeholder="€49.99"
                     />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-1.5">
+                      Stock
+                    </label>
+                    <input
+                      type="number"
+                      value={editableProduct.stock || 0}
+                      onChange={(e) => setEditableProduct({...editableProduct, stock: parseInt(e.target.value) || 0})}
+                      className="w-full px-3 py-2.5 border-2 border-gray-300 rounded-md text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                      placeholder="100"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-1.5">
+                      Brand
+                    </label>
+                    <input
+                      type="text"
+                      value={editableProduct.brand || ''}
+                      onChange={(e) => setEditableProduct({...editableProduct, brand: e.target.value})}
+                      className="w-full px-3 py-2.5 border-2 border-gray-300 rounded-md text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                      placeholder="Brand name"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-1.5">
+                      Featured Product
+                    </label>
+                    <div className="flex items-center pt-2">
+                      <input
+                        type="checkbox"
+                        checked={editableProduct.isFeatured || false}
+                        onChange={(e) => setEditableProduct({...editableProduct, isFeatured: e.target.checked})}
+                        className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+                      />
+                      <label className="ml-2 text-sm text-gray-700">
+                        Mark as featured product
+                      </label>
+                    </div>
                   </div>
                 </div>
 
@@ -398,7 +538,7 @@ const DropshippingAdmin = () => {
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm text-gray-600 bg-gray-50 p-4 rounded-lg">
                   <div><strong className="text-gray-700">Rating:</strong> {editableProduct.rating || 'N/A'}</div>
                   <div><strong className="text-gray-700">Reviews:</strong> {editableProduct.reviews || '0'}</div>
-                  <div><strong className="text-gray-700">Orders:</strong> {editableProduct.orders || 'N/A'}</div>
+                  <div><strong className="text-gray-700">Seller:</strong> {editableProduct.seller || 'N/A'}</div>
                   <div><strong className="text-gray-700">Shipping:</strong> {editableProduct.shipping || 'Free shipping'}</div>
                 </div>
               </div>
@@ -425,6 +565,9 @@ const DropshippingAdmin = () => {
                   <tr>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                       Product
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      Category
                     </th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                       Price
@@ -455,10 +598,24 @@ const DropshippingAdmin = () => {
                               {product.title}
                             </div>
                             <div className="text-sm text-gray-500">
-                              ID: {product.id}
+                              ID: {product.id} • Stock: {product.stock || 0}
                             </div>
                           </div>
                         </div>
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        {product.categoryName ? (
+                          <div className="text-sm">
+                            <div className="font-medium text-gray-900">
+                              {product.categoryIcon} {product.categoryName}
+                            </div>
+                            {product.subcategory && (
+                              <div className="text-gray-500">{product.subcategory}</div>
+                            )}
+                          </div>
+                        ) : (
+                          <span className="text-sm text-gray-400">No category</span>
+                        )}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
                         <div className="text-sm font-medium text-gray-900">{product.price}</div>

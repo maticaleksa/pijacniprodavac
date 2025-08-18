@@ -1,4 +1,4 @@
-// src/stores/cartStore.js
+// src/stores/cartStore.js - Enhanced version
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
@@ -10,6 +10,7 @@ const useCartStore = create(
       showCheckout: false,
       orderPlaced: false,
       orderLoading: false,
+      lastOrderId: null,
 
       // Cart Actions
       addToCart: (product) => {
@@ -30,14 +31,18 @@ const useCartStore = create(
         });
         
         // Dispatch custom event for real-time updates
-        window.dispatchEvent(new CustomEvent('cartUpdated'));
+        window.dispatchEvent(new CustomEvent('cartUpdated', {
+          detail: { action: 'add', productId: product.id }
+        }));
       },
 
       removeFromCart: (productId) => {
         set((state) => ({
           cart: state.cart.filter(item => item.id !== productId)
         }));
-        window.dispatchEvent(new CustomEvent('cartUpdated'));
+        window.dispatchEvent(new CustomEvent('cartUpdated', {
+          detail: { action: 'remove', productId }
+        }));
       },
 
       updateCartQuantity: (productId, quantity) => {
@@ -50,12 +55,66 @@ const useCartStore = create(
             item.id === productId ? { ...item, quantity } : item
           )
         }));
-        window.dispatchEvent(new CustomEvent('cartUpdated'));
+        window.dispatchEvent(new CustomEvent('cartUpdated', {
+          detail: { action: 'update', productId, quantity }
+        }));
       },
 
       clearCart: () => {
         set({ cart: [] });
-        window.dispatchEvent(new CustomEvent('cartUpdated'));
+        window.dispatchEvent(new CustomEvent('cartUpdated', {
+          detail: { action: 'clear' }
+        }));
+      },
+
+      // Checkout Actions
+      openCheckout: () => set({ showCheckout: true }),
+      closeCheckout: () => set({ showCheckout: false }),
+
+      // Order Actions
+      placeOrder: async (orderData) => {
+        set({ orderLoading: true });
+        try {
+          const response = await fetch('/api/orders', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              ...orderData,
+              items: get().cart,
+              total: get().getCartTotal(),
+              timestamp: new Date().toISOString()
+            })
+          });
+          
+          const result = await response.json();
+          
+          if (result.success) {
+            set({ 
+              orderPlaced: true, 
+              orderLoading: false,
+              lastOrderId: result.orderId,
+              cart: [], // Clear cart after successful order
+              showCheckout: false
+            });
+            
+            // Auto-hide success message after 5 seconds
+            setTimeout(() => {
+              set({ orderPlaced: false });
+            }, 5000);
+            
+            window.dispatchEvent(new CustomEvent('orderPlaced', {
+              detail: { orderId: result.orderId }
+            }));
+            
+            return { success: true, orderId: result.orderId };
+          } else {
+            throw new Error(result.error || 'Order failed');
+          }
+        } catch (error) {
+          set({ orderLoading: false });
+          console.error('Order failed:', error);
+          return { success: false, error: error.message };
+        }
       },
 
       // Computed values
@@ -69,67 +128,49 @@ const useCartStore = create(
 
       getCartItemCount: () => {
         const { cart } = get();
-        return cart.reduce((total, item) => total + item.quantity, 0);
+        return cart.reduce((count, item) => count + item.quantity, 0);
       },
 
-      // Checkout Actions
-      openCheckout: () => set({ showCheckout: true }),
-      closeCheckout: () => set({ showCheckout: false }),
+      // Helper functions
+      isProductInCart: (productId) => {
+        const { cart } = get();
+        return cart.some(item => item.id === productId);
+      },
 
-      // Order Actions
-      setOrderLoading: (loading) => set({ orderLoading: loading }),
-      
-      placeOrder: async (orderData) => {
-        set({ orderLoading: true });
-        
-        try {
-          const response = await fetch('/api/orders', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              ...orderData,
-              totalAmount: get().getCartTotal(),
-              paymentMethod: 'manual',
-              items: get().cart.map(item => ({
-                productId: item.id.toString(),
-                title: item.title,
-                price: item.price,
-                image: item.image,
-                quantity: item.quantity
-              }))
-            }),
-          });
+      getProductQuantity: (productId) => {
+        const { cart } = get();
+        const item = cart.find(item => item.id === productId);
+        return item ? item.quantity : 0;
+      },
 
-          const data = await response.json();
-          
-          if (data.success) {
-            // Clear cart and close checkout
-            set({ 
-              cart: [], 
-              showCheckout: false, 
-              orderPlaced: true,
-              orderLoading: false 
-            });
-            
-            // Auto-hide success message after 5 seconds
-            setTimeout(() => set({ orderPlaced: false }), 5000);
-            
-            window.dispatchEvent(new CustomEvent('cartUpdated'));
-            return { success: true, order: data.order };
-          } else {
-            set({ orderLoading: false });
-            return { success: false, error: data.error };
-          }
-        } catch (error) {
-          console.error('Order error:', error);
-          set({ orderLoading: false });
-          return { success: false, error: error.message };
-        }
-      }
+      // Get cart summary for display
+      getCartSummary: () => {
+        const { cart } = get();
+        return {
+          items: cart,
+          itemCount: get().getCartItemCount(),
+          total: get().getCartTotal(),
+          isEmpty: cart.length === 0
+        };
+      },
     }),
     {
       name: 'cart-storage', // localStorage key
-      partialize: (state) => ({ cart: state.cart }), // only persist cart items
+      // Only persist essential state
+      partialize: (state) => ({
+        cart: state.cart,
+        lastOrderId: state.lastOrderId,
+      }),
+      // Handle storage events for cross-tab synchronization
+      onRehydrateStorage: () => (state) => {
+        console.log('Cart hydration finished', state);
+        // Dispatch event when cart is loaded from storage
+        if (state?.cart?.length > 0) {
+          window.dispatchEvent(new CustomEvent('cartHydrated', {
+            detail: { itemCount: state.cart.length }
+          }));
+        }
+      },
     }
   )
 );
