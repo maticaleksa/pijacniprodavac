@@ -5,6 +5,7 @@ import React, { useState, useEffect } from 'react';
 import { Search, ShoppingCart, Filter } from 'lucide-react';
 import ProductCard from './ProductCard';
 import CheckoutForm from './CheckoutForm';
+import FloatingCart from './FloatingCart';
 
 const CustomerStore = () => {
   // State management
@@ -299,8 +300,8 @@ const CustomerStore = () => {
         </div>
       )}
 
-      {/* Floating Cart Summary */}
-      {cart.length > 0 && (
+      {/* Floating Cart Summary - HIDDEN when checkout is open */}
+      {cart.length > 0 && !showCheckout && (
         <div className="fixed bottom-5 right-5 bg-white rounded-xl shadow-xl border border-gray-200 p-5 z-40 min-w-[300px]">
           <h3 className="text-lg font-semibold text-gray-900 mb-4">
             Cart ({getCartItemCount()} items)
