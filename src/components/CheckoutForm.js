@@ -163,18 +163,7 @@ const CheckoutForm = ({ onSubmit, onClose, cartItems = [], total = 0, isLoading 
                     placeholder="Street, number, city"
                   />
                 </div>
-                <div className="sm:col-span-2">
-                  <label className="block text-xs font-medium text-gray-700 mb-1">
-                    Notes (optional)
-                  </label>
-                  <textarea
-                    value={formData.notes}
-                    onChange={update("notes")}
-                    className="w-full px-3 py-2 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    rows={3}
-                    placeholder="Anything we should know about your order?"
-                  />
-                </div>
+             
               </div>
             </div>
 

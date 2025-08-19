@@ -1,9 +1,11 @@
 "use client"
 
 import React, { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import { ShoppingCart, Plus, Edit2, Trash2, ExternalLink, Package, AlertCircle, CheckCircle, Tag } from 'lucide-react';
 
 const DropshippingAdmin = () => {
+  const router = useRouter();
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
   const [urlInput, setUrlInput] = useState('');
@@ -198,7 +200,7 @@ const DropshippingAdmin = () => {
   const handleDeleteProduct = async (productId) => {
     if (confirm('Are you sure you want to delete this product?')) {
       try {
-        const response = await fetch(`/api/products?id=${productId}`, {
+        const response = await fetch(`/api/products/${productId}`, {
           method: 'DELETE',
         });
 
@@ -218,7 +220,8 @@ const DropshippingAdmin = () => {
   };
 
   const handleEditProduct = (productId) => {
-    setError('Edit functionality coming soon in Phase 3!');
+    // Navigate to edit page
+    router.push(`/admin/product/${productId}/edit`);
   };
 
   // Get subcategories for selected category
